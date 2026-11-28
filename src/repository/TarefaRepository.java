@@ -15,91 +15,128 @@ public class TarefaRepository {
 
 
     // Metodos
-    public void salvar(Tarefa tarefa){
+
+    public void salvar(Tarefa tarefa) {
 
         // Define comando SQL
         String sql = """
-        INSERT INTO tarefa
-        (
+    INSERT INTO tarefa
+    (
         usuario_id,
         nome,
         descricao,
         horario,
         duracao,
         prioridade,
-        porcentagem, 
+        porcentagem,
         concluida,
         sequencia,
         data_conclusao,
-        bonus_habito_recebido, 
+        bonus_habito_recebido,
         categoria_id,
         xp_recebido
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)  
-        RETURNING id  -- devolve ID da tarefa
-        """;
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    RETURNING id
+    """;
+
+        // Conecta ao banco de dados
+        try (Connection conexao = Conexao.conectar()) {
+
+            // Desativa o salvamento automático das alterações no banco de dados, permitindo que você controle quando elas serão confirmadas ou desfeitas
+            conexao.setAutoCommit(false);
+
+            try {
+
+                // Prepara comando SQL
+                try (PreparedStatement comando = conexao.prepareStatement(sql)) {
+
+                    // Insere dados/atributos no comando SQL (define valor do parametro "?")
+                    comando.setInt(1, tarefa.getUsuarioId());
+                    comando.setString(2, tarefa.getNome());
+                    comando.setString(3, tarefa.getDescricao());
+                    comando.setString(4, tarefa.getHorario());
+                    comando.setDouble(5, tarefa.getDuracao());
+                    comando.setDouble(6, tarefa.getPrioridade());
+                    comando.setDouble(7, tarefa.getPorcentagem());
+                    comando.setBoolean(8, tarefa.isConcluida());
+                    comando.setInt(9, tarefa.getSequencia());
+
+                    // Se data conclusão não estiver vazia
+                    if (tarefa.getDataConclusao() != null) {
+
+                        // Pega data de conclusao e define como valor do parametro (?)
+                        comando.setDate(10, java.sql.Date.valueOf(tarefa.getDataConclusao()));
+
+                        // se não
+                    } else {
+
+                        // Define parametro (?) como null
+                        comando.setNull(10, java.sql.Types.DATE);
+                    }
+
+                    comando.setBoolean(11, tarefa.isBonusHabitoRecebido());
+
+                    // Se categoria não for NULL
+                    if (tarefa.getCategoria() != null) {
+                        // Insere o id da categoria
+                        comando.setInt(12, tarefa.getCategoria().getId());
+                    // Se não
+                    } else {
+                        // Insere o id da categoria como NULL
+                        comando.setNull(12, java.sql.Types.INTEGER);
+                    }
+
+                    comando.setBoolean(13, tarefa.isXpRecebido());
+
+                    // Executa comando SQL
+                    var resultado = comando.executeQuery();
+
+                    // Se resultado (ResultSet) tem alguma linha
+                    if (resultado.next()) {
+
+                        // Pega o Id do resultado (ResultSet) e coloca no objeto
+                        tarefa.setId(resultado.getInt("id"));
+
+                        // Se não
+                    } else {
+                        // Comunica erro
+                        throw new SQLException("Não foi possível recuperar o ID da tarefa.");
+                    }
+                }
+
+                // Cria objeto
+                RecorrenciaRepository recorrenciaRepository = new RecorrenciaRepository();
+
+                // Salva recorrencia puxado pelo Id da tarefa, utilizando a mesma conexão
+                recorrenciaRepository.salvar(conexao, tarefa.getRecorrencia(), tarefa.getId());
+
+                // Confirma todas operações SQL realizadas na mesma conexão
+                conexao.commit();
+
+                // Pega excessao
+            } catch (Exception e) {
 
 
-        // Conecta ao banco de dados, Prepara (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) comando SQL
-        try(Connection conexao = Conexao.conectar(); PreparedStatement comando = conexao.prepareStatement(sql)) {
+                try {
+                    // desfaz as alterações realizadas pelos comandos SQL, desde que ainda não tenham sido confirmadas pelo commit()
+                    conexao.rollback();
+                // Pega excessao
+                } catch (SQLException erroRollback) {
+                    // Adiciona excessao segundaria a outra
+                    e.addSuppressed(erroRollback);
+                }
 
-            // Insere dados/atributos no comando SQL (define valor do parametro "?")
-            comando.setInt(1, tarefa.getUsuarioId());
-            comando.setString(2, tarefa.getNome());
-            comando.setString(3, tarefa.getDescricao());
-            comando.setString(4, tarefa.getHorario());
-            comando.setDouble(5, tarefa.getDuracao());
-            comando.setDouble(6, tarefa.getPrioridade());
-            comando.setDouble(7, tarefa.getPorcentagem());
-            comando.setBoolean(8, tarefa.isConcluida());
-            comando.setInt(9, tarefa.getSequencia());
-
-            // Se data conclusão não estiver vazia
-            if (tarefa.getDataConclusao() != null) {
-
-                // Pega data de conclusao e define como valor do parametro (?)
-                comando.setDate(10, java.sql.Date.valueOf(tarefa.getDataConclusao()));
-                // se não
-            } else {
-
-                // Define parametro (?) como null
-                comando.setDate(10, null);
+                // Comunica excessao
+                throw new RuntimeException("Erro ao cadastrar tarefa e recorrência", e);
             }
-
-            comando.setBoolean(11, tarefa.isBonusHabitoRecebido());
-
-            if (tarefa.getCategoria() != null) {
-                comando.setInt(12, tarefa.getCategoria().getId());
-            }else {
-
-                comando.setNull(12, java.sql.Types.INTEGER);
-            }
-
-            comando.setBoolean(13, tarefa.isXpRecebido());
-
-            // executa comando SQL
-            var resultado = comando.executeQuery();
-
-            // Se resultado (ResultSet) tem alguma linha
-            if (resultado.next()){
-
-                // Pega o Id do resultado (ResultSet) e coloca no objeto
-                tarefa.setId(resultado.getInt("id"));
-            }
-
-
         // Pega excessao
-        }catch(SQLException e){
-
+        } catch (SQLException e) {
             // Comunica excessao
             throw new RuntimeException(e);
         }
-        // Cria objeto
-        RecorrenciaRepository recorrenciaRepository = new RecorrenciaRepository();
-
-        // Salva recorrencia puxado pelo Id da tarefa
-        recorrenciaRepository.salvar(tarefa.getRecorrencia(), tarefa.getId());
     }
+
 
     public void atualizar(Tarefa tarefa){
 
@@ -148,6 +185,8 @@ public class TarefaRepository {
             throw new RuntimeException(e);
         }
 
+        try (Connection conexao = Conexao.conectar()){
+
         // Cria objeto
         RecorrenciaRepository recorrenciaRepository = new RecorrenciaRepository();
 
@@ -157,11 +196,15 @@ public class TarefaRepository {
         // Se tiver null
         if (existente == null) {
             // Pega recorrencia e id do propio objeto tarefa e salva ambos no banco
-            recorrenciaRepository.salvar(tarefa.getRecorrencia(), tarefa.getId());
+            recorrenciaRepository.salvar(conexao , tarefa.getRecorrencia(), tarefa.getId());
         // Se não
         }else {
             // Pega recorrencia e id do propio objeto tarefa e atualiza ambos no banco
             recorrenciaRepository.atualizar(tarefa.getRecorrencia(), tarefa.getId());
+        }
+        }catch (SQLException e) {
+
+            throw new RuntimeException(e);
         }
     }
 

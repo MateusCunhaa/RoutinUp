@@ -41,7 +41,7 @@ public class CategoriaRepository {
             // Executa query (retorna ResultSet)
             var resultado = comando.executeQuery();
 
-            // Procura ID da categoria
+            // Se resultado (ResultSet) tem alguma linha
             if (resultado.next()){
 
                 // Pega "id" e coloca ele como categoriaId
@@ -131,7 +131,7 @@ public class CategoriaRepository {
             // Executa query
             var resultado = comando.executeQuery();
 
-            // Verifica oque a consulta encontrou
+            // Se resultado (ResultSet) tem alguma linha retorna a primeira
             return resultado.next();
 
             // Pega excessão
@@ -166,7 +166,7 @@ public class CategoriaRepository {
             // Executa query
             var resultado = comando.executeQuery();
 
-            // Avança o cursor para a primeira linha e verifica se a consulta retornou algum registro
+            // Se resultado (ResultSet) tem alguma linha retorna a primeira
             return resultado.next();
 
             // Pega a excessão
@@ -206,7 +206,7 @@ public class CategoriaRepository {
             // Executa consulta e retorna ResultSet
             var resultado = comando.executeQuery();
 
-            // Avança o cursor para a primeira linha e verifica se a consulta retornou algum registro
+            // Se resultado (ResultSet) tem alguma linha retorna a primeira
             return resultado.next();
 
             // Pega excessão
@@ -230,7 +230,7 @@ public class CategoriaRepository {
         RETURNING id
         """;
 
-        //  Conecta ao banco de dados, Prepara  (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) comando SQL
+        // Conecta ao banco de dados, Prepara  (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) comando SQL
         try (Connection conexao = Conexao.conectar(); PreparedStatement comando = conexao.prepareStatement(sql)) {
 
             // Insere Dados/atributos para pesquisa em comando (define valor do parametro "?")
@@ -240,12 +240,58 @@ public class CategoriaRepository {
             // Executa consulta
             var resultado = comando.executeQuery();
 
-            // Avança o cursor para a primeira linha e verifica se a consulta retornou algum registro
+            // Se resultado (ResultSet) tem alguma linha retorna a primeira
             return resultado.next();
 
             // Pega excessao
         } catch (SQLException e) {
 
+            // Comunica excessao
+            throw new RuntimeException(e);
+        }
+    }
+
+    public Categoria buscarPorId(int categoriaId, int usuarioId){
+
+        // Define consulta SQL
+        String sql = """
+            SELECT *
+            FROM categoria
+            WHERE id = ?
+                AND (usuario_id IS NULL OR usuario_id = ?)        
+            """;
+        // Conecta ao banco de dados, Prepara  (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) comando SQL
+        try (Connection conexao = Conexao.conectar(); PreparedStatement comando = conexao.prepareStatement(sql)){
+
+            // Insere Dados/atributos para pesquisa em comando (define valor do parametro "?")
+            comando.setInt(1, categoriaId); // Id que usamos pra buscar
+            comando.setInt(2, usuarioId); // Verifica se o ID do usuário associado à categoria corresponde ao usuário informado pelo Java
+
+            // Executa consulta SQL
+            var resultado = comando.executeQuery();
+
+            // Se resultado (ResultSet) tem alguma linha
+            if (resultado.next()) {
+
+                // Cria objeto e pega seus atributos pelo banco (Puxando pelo id da categoria)
+                Categoria categoria = new Categoria(resultado.getString("nome"), resultado.getString("cor"), resultado.getString("icone"));
+
+                // Insere id da categoria encontrado no banco de dados
+                categoria.setId(resultado.getInt("id"));
+
+                // Pega usuario que é dono dessa categoria
+                int donoId = resultado.getInt("usuario_id");
+
+                // Insere usuario id a objeto, se resultado for null 0 se não donoId
+                categoria.setUsuarioId(resultado.wasNull() ? 0 : donoId);
+
+                // Retorna objeto
+                return categoria;
+            }
+            // Retorna null
+            return null;
+        // Pega excessao
+        }catch (SQLException e){
             // Comunica excessao
             throw new RuntimeException(e);
         }

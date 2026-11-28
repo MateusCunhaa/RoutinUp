@@ -34,7 +34,7 @@ public class UsuarioRepository {
             // Executa consulta SQL
             var resultado = comando.executeQuery();
 
-            // Se tiver proximo na lista (Busca com ponteiro)
+            // Se resultado (ResultSet) tem alguma linha
             if (resultado.next()){
 
                 // Pega valor do banco de dados e atribui ao objeto usuario
@@ -68,7 +68,7 @@ public class UsuarioRepository {
             // Executa consulta SQL
             var resultado = comando.executeQuery();
 
-            // SE Se tiver proximo na lista (Busca com ponteiro)
+            // Se resultado (ResultSet) tem alguma linha
             if (resultado.next()){
 
                 // Cria objeto usuario, pega seus atributos do banco de dados
@@ -115,7 +115,7 @@ public class UsuarioRepository {
             // Executa consulta SQL
             var resultado = comando.executeQuery();
 
-            // SE Se tiver proximo na lista (Busca com ponteiro)
+            // Se resultado (ResultSet) tem alguma linha
             if (resultado.next()){
 
                 // Cria objeto usuario, pega seus atributos do banco de dados
@@ -162,7 +162,7 @@ public class UsuarioRepository {
             // Executa consulta SQL
             var resultado = comando.executeQuery();
 
-            // Tenta avançar ponteiro e retorna boolean (true ou false)
+            // Se resultado (ResultSet) tem alguma linha retorna a primeira
             return resultado.next();
 
         // Pega excessao

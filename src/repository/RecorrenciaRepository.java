@@ -12,7 +12,7 @@ import java.util.stream.Collectors;
 
 public class RecorrenciaRepository {
 
-    public void salvar (Recorrencia recorrencia, int tarefaId) {
+    public void salvar (Connection conexao, Recorrencia recorrencia, int tarefaId) throws SQLException {
 
         // Define consulta SQL (Se trata de uma consulta pois possui Returning)
         String sql = """
@@ -32,8 +32,8 @@ public class RecorrenciaRepository {
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                  """;
 
-    // Conecta ao banco de dados, prepara (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) SQL
-    try (Connection conexao = Conexao.conectar(); PreparedStatement comando = conexao.prepareStatement(sql)) {
+    // Não conecta ao banco de dados ja foi conectado na declaração do metodo, Prepara (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) SQL
+    try (PreparedStatement comando = conexao.prepareStatement(sql)) {
 
         // Define atributos/dados que preencherão os "?"
         comando.setInt(1, tarefaId);
@@ -55,11 +55,6 @@ public class RecorrenciaRepository {
         // Executa comando SQL
         comando.executeUpdate();
 
-
-    // Pega excessão
-    } catch (SQLException e) {
-        // Comunica excessao
-        throw new RuntimeException(e);
     }
 }
 
@@ -80,7 +75,7 @@ public Recorrencia buscarPorTarefa(int tarefaId) {
             // Executa consulta SQL
             var resultado = comando.executeQuery();
 
-            // Se resultado tiver proximo (Busca com ponteiro)
+            // Se resultado (ResultSet) tem alguma linha
             if (resultado.next()) {
                 // Cria objeto
                 Recorrencia recorrencia = new Recorrencia();

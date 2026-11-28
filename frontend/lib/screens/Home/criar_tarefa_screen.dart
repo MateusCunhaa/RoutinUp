@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:routinup_app/models/categoria.dart';
+import 'package:routinup_app/models/recorrencia.dart';
 import 'package:routinup_app/screens/Home/criar_categoria_screen.dart';
 import 'package:routinup_app/services/api_service.dart';
 
@@ -54,6 +55,27 @@ class _CriarTarefaScreenState
   bool carregandoCategorias = true;
 
   String? erroCategorias;
+
+  // Configuração da recorrência
+  String tipoRecorrencia = 'NUNCA';
+
+  int intervaloRecorrencia = 1;
+
+  DateTime dataInicioRecorrencia = DateTime.now();
+
+  List<String> diasSemanaRecorrencia = [];
+
+  String regraCalendario = 'DIA_DO_MES';
+
+  int? diaDoMes;
+
+  bool ultimoDiaMes = false;
+
+  int? mesDoAno;
+
+  String? posicaoMes;
+
+  String? diaSemanaMes;
 
   // Metodos
   @override
@@ -738,7 +760,7 @@ class _CriarTarefaScreenState
             TextField(
               controller: nomeController,
               decoration: const InputDecoration(
-                labelText: "Nome da tarefa",
+                labelText: "Nome da Tarefa",
                 prefixIcon: Icon(Icons.task_alt),
                 border: OutlineInputBorder(),
               ),
@@ -796,7 +818,570 @@ class _CriarTarefaScreenState
             const SizedBox(height: 24),
 
 
+            const SizedBox(height: 24),
+
+            // RECORRÊNCIA
+
+// RECORRÊNCIA
+            const Text(
+              'Repetição',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            GridView.count(
+              crossAxisCount: 2,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              mainAxisExtent: 64,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+
+              children: [
+                {
+                  'tipo': 'NUNCA',
+                  'nome': 'Nunca',
+                  'icone': Icons.block_outlined,
+                },
+                {
+                  'tipo': 'DIARIA',
+                  'nome': 'Diariamente',
+                  'icone': Icons.wb_sunny_outlined,
+                },
+                {
+                  'tipo': 'SEMANAL',
+                  'nome': 'Semanalmente',
+                  'icone': Icons.calendar_view_week_outlined,
+                },
+                {
+                  'tipo': 'MENSAL',
+                  'nome': 'Mensalmente',
+                  'icone': Icons.calendar_month_outlined,
+                },
+                {
+                  'tipo': 'ANUAL',
+                  'nome': 'Anualmente',
+                  'icone': Icons.event_repeat_outlined,
+                },
+              ].map((opcao) {
+
+                final tipo = opcao['tipo'] as String;
+                final nome = opcao['nome'] as String;
+                final icone = opcao['icone'] as IconData;
+
+                final selecionado = tipoRecorrencia == tipo;
+
+                return InkWell(
+                  borderRadius: BorderRadius.circular(13),
+
+                  onTap: () {
+                    setState(() {
+                      tipoRecorrencia = tipo;
+                    });
+                  },
+
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+
+                    decoration: BoxDecoration(
+                      color: selecionado
+                          ? const Color(0xFF332A0D)
+                          : const Color(0xFF141414),
+
+                      borderRadius: BorderRadius.circular(13),
+
+                      border: Border.all(
+                        color: selecionado
+                            ? const Color(0xFFFFB900)
+                            : const Color(0xFF383838),
+                        width: selecionado ? 1.5 : 1,
+                      ),
+                    ),
+
+                    child: Row(
+                      children: [
+
+                        Icon(
+                          icone,
+                          size: 20,
+                          color: selecionado
+                              ? const Color(0xFFFFB900)
+                              : Colors.white54,
+                        ),
+
+                        const SizedBox(width: 9),
+
+                        Expanded(
+                          child: Text(
+                            nome,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: selecionado
+                                  ? const Color(0xFFFFB900)
+                                  : Colors.white70,
+                              fontSize: 13,
+                              fontWeight: selecionado
+                                  ? FontWeight.bold
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+
+                        if (selecionado)
+                          const Icon(
+                            Icons.check_circle,
+                            color: Color(0xFFFFB900),
+                            size: 17,
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+
+            const SizedBox(height: 8),
+
+// CONFIGURAÇÕES DA RECORRÊNCIA
+
+            if (tipoRecorrencia == 'DIARIA' ||
+                tipoRecorrencia == 'SEMANAL')
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+
+                  // INTERVALO DA RECORRÊNCIA
+
+                  // INTERVALO DA RECORRÊNCIA
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Frequência',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      GestureDetector(
+                        onTap: selecionarIntervaloRecorrencia,
+                        child: Container(
+                          width: double.infinity,
+                          height: 52,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 0,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF111111),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFFFFB900),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Text(
+                                'A cada ',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 18,
+                                ),
+                              ),
+
+                              Text(
+                                '$intervaloRecorrencia',
+                                style: const TextStyle(
+                                  color: Color(0xFFFFB900),
+                                  fontSize: 25,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+
+                              const SizedBox(width: 8),
+
+                              Text(
+                                tipoRecorrencia == 'DIARIA'
+                                    ? 'dia(s)'
+                                    : 'semana(s)',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 20,
+                                ),
+                              ),
+
+                              const Spacer(),
+
+                              const Icon(
+                                Icons.unfold_more,
+                                color: Color(0xFFFFB900),
+                                size: 25,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+
+
+                  // DIAS DA SEMANA
+                  if (tipoRecorrencia == 'SEMANAL') ...[
+
+                    const SizedBox(height: 20),
+
+                    const Text(
+                      'Dias:',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
+
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+
+                        ...{
+                          'SEG': 'MONDAY',
+                          'TER': 'TUESDAY',
+                          'QUA': 'WEDNESDAY',
+                          'QUI': 'THURSDAY',
+                          'SEX': 'FRIDAY',
+                          'SÁB': 'SATURDAY',
+                          'DOM': 'SUNDAY',
+                        }.entries.map((dia) {
+
+                          final selecionado =
+                          diasSemanaRecorrencia.contains(dia.value);
+
+                          return ChoiceChip(
+                            label: Text(dia.key),
+                            selected: selecionado,
+                            selectedColor: const Color(0xFFFFB300),
+                            backgroundColor: const Color(0xFF1C1C1C),
+                            labelStyle: TextStyle(
+                              color: selecionado
+                                  ? Colors.black
+                                  : Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            onSelected: (_) {
+                              setState(() {
+                                if (selecionado) {
+                                  diasSemanaRecorrencia.remove(dia.value);
+                                } else {
+                                  diasSemanaRecorrencia.add(dia.value);
+                                }
+                              });
+                            },
+                          );
+
+                        }).toList(),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+
+
+// CONFIGURAÇÃO MENSAL
+
+
+// CONFIGURAÇÃO MENSAL
+            if (tipoRecorrencia == 'MENSAL') ...[
+
+              const SizedBox(height: 20),
+
+              const Text(
+                'Frequência',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // SELETOR DO DIA ESPECÍFICO DO MÊS
+              GestureDetector(
+                onTap: selecionarDiaDoMes,
+                child: Container(
+                  width: double.infinity,
+                  height: 52,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF111111),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFFFB900),
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Text(
+                        'Dia específico:',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                        ),
+                      ),
+
+                      const SizedBox(width: 8),
+
+                      Text(
+                        ultimoDiaMes ? 'Último dia do mês' : '$diaDoMes',
+                        style: const TextStyle(
+                          color: Color(0xFFFFB900),
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
+                      const Spacer(),
+
+                      const Icon(
+                        Icons.unfold_more,
+                        color: Color(0xFFFFB900),
+                        size: 24,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              // DIA DA SEMANA DENTRO DO MÊS
+              RadioListTile<String>(
+                value: 'DIA_DA_SEMANA',
+                groupValue: regraCalendario,
+                activeColor: const Color(0xFFFFB300),
+                title: const Text(
+                  'Dia da semana dentro do mês',
+                  style: TextStyle(color: Colors.white),
+                ),
+                onChanged: (valor) {
+                  setState(() {
+                    regraCalendario = valor!;
+                  });
+                },
+              ),
+
+              if (regraCalendario == 'DIA_DA_SEMANA') ...[
+
+                DropdownButton<String>(
+                  value: posicaoMes ?? 'PRIMEIRA',
+                  dropdownColor: const Color(0xFF252525),
+                  style: const TextStyle(color: Colors.white),
+                  items: const [
+                    DropdownMenuItem(value: 'PRIMEIRA', child: Text('Primeira')),
+                    DropdownMenuItem(value: 'SEGUNDA', child: Text('Segunda')),
+                    DropdownMenuItem(value: 'TERCEIRA', child: Text('Terceira')),
+                    DropdownMenuItem(value: 'QUARTA', child: Text('Quarta')),
+                    DropdownMenuItem(value: 'ULTIMA', child: Text('Última')),
+                  ],
+                  onChanged: (valor) {
+                    setState(() {
+                      posicaoMes = valor;
+                    });
+                  },
+                ),
+
+                DropdownButton<String>(
+                  value: diaSemanaMes ?? 'MONDAY',
+                  dropdownColor: const Color(0xFF252525),
+                  style: const TextStyle(color: Colors.white),
+                  items: const [
+                    DropdownMenuItem(value: 'MONDAY', child: Text('Segunda-feira')),
+                    DropdownMenuItem(value: 'TUESDAY', child: Text('Terça-feira')),
+                    DropdownMenuItem(value: 'WEDNESDAY', child: Text('Quarta-feira')),
+                    DropdownMenuItem(value: 'THURSDAY', child: Text('Quinta-feira')),
+                    DropdownMenuItem(value: 'FRIDAY', child: Text('Sexta-feira')),
+                    DropdownMenuItem(value: 'SATURDAY', child: Text('Sábado')),
+                    DropdownMenuItem(value: 'SUNDAY', child: Text('Domingo')),
+                  ],
+                  onChanged: (valor) {
+                    setState(() {
+                      diaSemanaMes = valor;
+                    });
+                  },
+                ),
+              ],
+            ],
+
+
+// CONFIGURAÇÃO ANUAL
+            if (tipoRecorrencia == 'ANUAL') ...[
+
+              const SizedBox(height: 20),
+
+              const Text(
+                'Data da repetição',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              DropdownButton<int>(
+                value: mesDoAno ?? 1,
+                dropdownColor: const Color(0xFF252525),
+                style: const TextStyle(color: Colors.white),
+                items: const [
+                  'Janeiro', 'Fevereiro', 'Março',
+                  'Abril', 'Maio', 'Junho',
+                  'Julho', 'Agosto', 'Setembro',
+                  'Outubro', 'Novembro', 'Dezembro',
+                ].asMap().entries.map((entry) {
+                  return DropdownMenuItem(
+                    value: entry.key + 1,
+                    child: Text(entry.value),
+                  );
+                }).toList(),
+                onChanged: (valor) {
+                  setState(() {
+                    mesDoAno = valor;
+                  });
+                },
+              ),
+
+              const SizedBox(height: 12),
+
+              Row(
+                children: [
+                  const Text(
+                    'Dia:',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+
+                  const SizedBox(width: 12),
+
+                  DropdownButton<int>(
+                    value: diaDoMes ?? 1,
+                    dropdownColor: const Color(0xFF252525),
+                    style: const TextStyle(color: Colors.white),
+                    items: List.generate(31, (i) {
+                      return DropdownMenuItem(
+                        value: i + 1,
+                        child: Text('${i + 1}'),
+                      );
+                    }),
+                    onChanged: (valor) {
+                      setState(() {
+                        diaDoMes = valor;
+                        ultimoDiaMes = false;
+                      });
+                    },
+                  ),
+                ],
+              ),
+
+              CheckboxListTile(
+                value: ultimoDiaMes,
+                activeColor: const Color(0xFFFFB300),
+                checkColor: Colors.black,
+                title: const Text(
+                  'No último dia do mês',
+                  style: TextStyle(color: Colors.white),
+                ),
+                onChanged: (valor) {
+                  setState(() {
+                    ultimoDiaMes = valor ?? false;
+                  });
+                },
+              ),
+            ],
+
+            if (tipoRecorrencia != 'NUNCA') ...[
+              const SizedBox(height: 20),
+
+              const Text(
+                'Data de Início',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              InkWell(
+                onTap: selecionarDataInicioRecorrencia,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1C1C1C),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color(0xFFECAA00),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_month_outlined,
+                        color: Color(0xFFFFB300),
+                      ),
+
+                      const SizedBox(width: 12),
+
+                      Expanded(
+                        child: Text(
+                          '${dataInicioRecorrencia.day.toString().padLeft(2, '0')}/'
+                              '${dataInicioRecorrencia.month.toString().padLeft(2, '0')}/'
+                              '${dataInicioRecorrencia.year}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+
+                      const Icon(
+                        Icons.keyboard_arrow_down,
+                        color: Colors.white70,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+
+            const SizedBox(height: 20),
+
+
+
             // CATEGORIA
+
+
             if (carregandoCategorias)
               const Center(
                 child: CircularProgressIndicator(),
@@ -985,7 +1570,7 @@ class _CriarTarefaScreenState
 
 
             const Text(
-              'Etapas da tarefa',
+              'Etapas da Tarefa',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.bold,
@@ -1359,6 +1944,416 @@ class _CriarTarefaScreenState
 
     );
   }
+
+
+  Future<void> selecionarDiaDoMes() async {
+
+    // Define o item inicialmente selecionado
+    int indiceSelecionado = ultimoDiaMes
+        ? 31
+        : (diaDoMes ?? 1) - 1;
+
+    // Controla a posição inicial da rolagem
+    final controller = FixedExtentScrollController(
+      initialItem: indiceSelecionado,
+    );
+
+    // Abre a aba de seleção
+    final resultado = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: const Color(0xFF111111),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(24),
+        ),
+      ),
+
+      builder: (sheetContext) {
+
+        return StatefulBuilder(
+          builder: (contextModal, atualizarModal) {
+
+            return SafeArea(
+              child: SizedBox(
+                height: 350,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+
+                  child: Column(
+                    children: [
+
+                      // INDICADOR SUPERIOR
+                      Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.white30,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // TÍTULO
+                      const Text(
+                        'Dia do mês',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      const Text(
+                        'Deslize para selecionar',
+                        style: TextStyle(
+                          color: Colors.white54,
+                          fontSize: 13,
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // SELETOR COM ROLAGEM
+                      Expanded(
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+
+                            // DESTAQUE DA OPÇÃO SELECIONADA
+                            IgnorePointer(
+                              child: Container(
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: const Color(0x22FFB300),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.symmetric(
+                                    horizontal: BorderSide(
+                                      color: const Color(0xFFFFB300),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            ListWheelScrollView(
+                              controller: controller,
+                              itemExtent: 48,
+                              physics: const FixedExtentScrollPhysics(),
+                              diameterRatio: 1.5,
+
+                              onSelectedItemChanged: (indice) {
+                                atualizarModal(() {
+                                  indiceSelecionado = indice;
+                                });
+                              },
+
+                              children: List.generate(32, (indice) {
+
+                                final selecionado =
+                                    indice == indiceSelecionado;
+
+                                final texto = indice == 31
+                                    ? 'Último dia do mês'
+                                    : '${indice + 1}';
+
+                                return Center(
+                                  child: Text(
+                                    texto,
+                                    style: TextStyle(
+                                      color: selecionado
+                                          ? const Color(0xFFFFB300)
+                                          : Colors.white54,
+                                      fontSize: selecionado ? 22 : 19,
+                                      fontWeight: selecionado
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // BOTÃO CONFIRMAR
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.pop(
+                              sheetContext,
+                              indiceSelecionado,
+                            );
+                          },
+
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFFFB300),
+                            foregroundColor: Colors.black,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+
+                          child: const Text(
+                            'CONFIRMAR',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    // Libera o controlador
+    controller.dispose();
+
+    if (resultado == null || !mounted) {
+      return;
+    }
+
+    // Atualiza a configuração da recorrência
+    setState(() {
+
+      regraCalendario = 'DIA_DO_MES';
+
+      if (resultado == 31) {
+        diaDoMes = null;
+        ultimoDiaMes = true;
+
+      } else {
+        diaDoMes = resultado + 1;
+        ultimoDiaMes = false;
+      }
+
+    });
+  }
+
+
+  Future<void> selecionarIntervaloRecorrencia() async {
+
+    int valorSelecionado = intervaloRecorrencia;
+
+    final controller = FixedExtentScrollController(
+      initialItem: intervaloRecorrencia - 1,
+    );
+
+    final resultado = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: const Color(0xFF111111),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(24),
+        ),
+      ),
+
+      builder: (sheetContext) {
+
+        return StatefulBuilder(
+          builder: (contextModal, atualizarModal) {
+
+            return SafeArea(
+              child: SizedBox(
+                height: 350,
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+
+                  child: Column(
+                    children: [
+
+                      // INDICADOR SUPERIOR
+                      Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.white30,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // TÍTULO
+                      const Text(
+                        'Intervalo de Repetição',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      const Text(
+                        'Deslize para selecionar',
+                        style: TextStyle(
+                          color: Colors.white54,
+                          fontSize: 13,
+                        ),
+                      ),
+
+                      const SizedBox(height: 20),
+
+                      // SELETOR COM ROLAGEM
+                      Expanded(
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+
+                            // DESTAQUE DO NÚMERO SELECIONADO
+                            IgnorePointer(
+                              child: Container(
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: const Color(0x22FFB300),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.symmetric(
+                                    horizontal: BorderSide(
+                                      color: const Color(0xFFFFB300),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            ListWheelScrollView(
+                              controller: controller,
+                              itemExtent: 48,
+                              physics: const FixedExtentScrollPhysics(),
+                              diameterRatio: 1.5,
+
+                              onSelectedItemChanged: (indice) {
+                                atualizarModal(() {
+                                  valorSelecionado = indice + 1;
+                                });
+                              },
+
+                              children: List.generate(
+                                30,
+                                    (indice) {
+
+                                  final numero = indice + 1;
+
+                                  final selecionado =
+                                      numero == valorSelecionado;
+
+                                  return Center(
+                                    child: Text(
+                                      '$numero',
+                                      style: TextStyle(
+                                        color: selecionado
+                                            ? const Color(0xFFFFB300)
+                                            : Colors.white54,
+                                        fontSize: selecionado ? 26 : 19,
+                                        fontWeight: selecionado
+                                            ? FontWeight.bold
+                                            : FontWeight.normal,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // BOTÃO CONFIRMAR
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.pop(
+                              sheetContext,
+                              valorSelecionado,
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFFFFB300),
+                            foregroundColor: Colors.black,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const Text(
+                            'CONFIRMAR',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    controller.dispose();
+
+    if (resultado == null || !mounted) {
+      return;
+    }
+
+    setState(() {
+      intervaloRecorrencia = resultado;
+    });
+  }
+
+  Future<void> selecionarDataInicioRecorrencia() async {
+    final DateTime? dataEscolhida = await showDatePicker(
+      context: context,
+      initialDate: dataInicioRecorrencia,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.dark().copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: Color(0xFFFFB300),
+              onPrimary: Colors.black,
+              surface: Color(0xFF1C1C1C),
+              onSurface: Colors.white,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (dataEscolhida == null || !mounted) return;
+
+    setState(() {
+      dataInicioRecorrencia = dataEscolhida;
+    });
+  }
+
 }
 
 

@@ -6,13 +6,23 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+
 import java.net.InetSocketAddress;
+
 import java.nio.charset.StandardCharsets;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonDeserializer;
+import com.google.gson.JsonObject;
+
+import java.time.LocalDate;
 
 import java.util.ArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import model.Recorrencia;
 import model.Tarefa;
 import model.Etapa;
 import model.Categoria;
@@ -32,6 +42,14 @@ import service.LoginService;
 import service.SessaoService;
 
 public class UsuarioController {
+
+    // Atributos
+    // Cria objeto Gson configurado para interpretar os tipos utilizados pelo projeto
+    private static final Gson gson = new GsonBuilder()
+            // Converte String JSON em LocalDate
+            .registerTypeAdapter(LocalDate.class,(JsonDeserializer<LocalDate>)(json, tipo, contexto) -> LocalDate.parse(json.getAsString()))
+            // finaliza as configurações e devolve um objeto Gson pronto
+            .create();
 
     // Metodos
 
@@ -184,20 +202,6 @@ public class UsuarioController {
         // Pega metodo request
         String metodo = troca.getRequestMethod();
 
-        if (metodo.equalsIgnoreCase("POST")) {
-
-            return;
-        }
-
-        // Se não for "GET" ou "POST"
-        if (!metodo.equalsIgnoreCase("GET"))  {
-
-            // Comunica erro
-            enviarJson(troca, 405, "{\"mensagem\":\"Método não permitido\"}");
-            // Retorna
-            return;
-        }
-
         // Retorna id do usuario pego pela sessao
         Integer usuarioId = obterUsuarioIdAutenticado(troca);
 
@@ -207,6 +211,87 @@ public class UsuarioController {
             // Envia erro (status) e mensagem
             enviarJson(troca, 401, "{\"mensagem\":\"Sessão inválida ou expirada. Faça login novamente.\"}");
 
+            // Retorna
+            return;
+        }
+
+        // Se metodo for POST
+        if (metodo.equalsIgnoreCase("POST")) {
+
+            // Pega o body da requisição e converte para String
+            String corpo = new String(troca.getRequestBody().readAllBytes(),StandardCharsets.UTF_8);
+
+            try {
+
+                // Metodo converte Json em Java (body requisição, JSON deve ser convertido para um objeto do tipo JsonObject) (dados = body requisição)
+                JsonObject dados = gson.fromJson(corpo, JsonObject.class);
+
+                // Extrai os dados
+                String nome = dados.get("nome").getAsString();
+                String descricao = dados.get("descricao").getAsString();
+                String horario = dados.get("horario").getAsString();
+                double duracao = dados.get("duracao").getAsDouble();
+                double prioridade = dados.get("prioridade").getAsDouble();
+                int categoriaId = dados.get("categoriaId").getAsInt();
+
+                // Cria objeto
+                CategoriaRepository categoriaRepository = new CategoriaRepository();
+
+                // Cria objeto e pega seu id pelo banco
+                Categoria categoria = categoriaRepository.buscarPorId(categoriaId, usuarioId);
+
+                // Se categoria for NULL
+                if (categoria == null){
+                    // Envia pro forntend comunicando erro
+                    enviarJson(troca, 404, "{\"mensagem\":\"Categoria não encontrada\"}");
+                    // Retorna
+                    return;
+                }
+                // Cria objeto tarefa
+                Tarefa tarefa = new Tarefa(nome, descricao, horario, duracao, prioridade, categoria);
+                // Define usuario que possui a tarefa
+                tarefa.setUsuarioId(usuarioId);
+
+                // Se dados tem recorrencia e não sao nulos
+                if (dados.has("recorrencia") && !dados.get("recorrencia").isJsonNull()){
+
+                    // Extrai recorrencia de dados (body da requisição) e torna ele um objeto recorrencia, realiza conversão para java e guarda no objeto recorrencia
+                    Recorrencia recorrencia = gson.fromJson(dados.get("recorrencia"),Recorrencia.class);
+
+                    // Insere nova recorrencia a tarefa
+                    tarefa.setRecorrencia(recorrencia);
+                }
+                // Cria objeto
+                GerenciadorTarefas gerenciador = new GerenciadorTarefas();
+                // Adiciona tarefa ao banco de dados
+                gerenciador.adicionarTarefa(tarefa);
+
+                // Envia comunicação/resposta a requisição
+                enviarJson(troca,201, "{\"mensagem\":\"Tarefa cadastrada com sucesso\"," + "\"id\":" + tarefa.getId() + "}");
+
+            // Pega excessoes
+            } catch (com.google.gson.JsonParseException | IllegalStateException | NumberFormatException e) {
+                // Envia comunicação/resposta a requisição
+                enviarJson(troca, 400, "{\"mensagem\":\"Dados da tarefa inválidos\"}");
+
+            // Pega escessao
+            }catch (RuntimeException e) {
+
+                // Comunica erro no termina (Bom pro desenvolvimento)
+                System.err.println("Erro ao cadastrar tarefa: " + e.getMessage());
+
+                // Envia comunicação/resposta a requisição
+                enviarJson(troca, 500, "{\"mensagem\":\"Não foi possível cadastrar a tarefa\"}");
+            }
+            // Retorna
+            return;
+        }
+
+        // Se metodo não for "GET"
+        if (!metodo.equalsIgnoreCase("GET"))  {
+
+            // Comunica erro
+            enviarJson(troca, 405, "{\"mensagem\":\"Método não permitido\"}");
             // Retorna
             return;
         }
