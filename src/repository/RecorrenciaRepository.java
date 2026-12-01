@@ -33,7 +33,7 @@ public class RecorrenciaRepository {
         int recorrenciaId;
 
         // Não conecta ao banco de dados ja foi conectado na declaração do metodo, Prepara (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) SQL
-        try (PreparedStatement comando = conexao.prepareStatement(sql)) {
+        try (PreparedStatement comando = conexao.prepareStatement(sql))  { // Parametro = comando/coonsulta SQL
 
             // Define atributos/dados que preencherão os "?"
             comando.setInt(1, tarefaId);
@@ -56,12 +56,12 @@ public class RecorrenciaRepository {
             // Pega regra calendario confere se é diferente de null e define qual dado vai entrar
             comando.setString(6, recorrencia.getRegraCalendario() != null ? recorrencia.getRegraCalendario().name() : null);
 
-            // Executa cpnsulta
+            // Executa consulta u guarda Returnin da consulta (id da recorrencia)
             try (ResultSet resultado = comando.executeQuery()) {
 
                 // Se resultado (ResultSet) tem alguma linha
                 if (resultado.next()) {
-                    // Puxa id da consulta
+                    // Puxa id da consulta (Retorno da consulta)
                     recorrenciaId = resultado.getInt("id");
                     // Se não
                 } else {
@@ -79,7 +79,7 @@ public class RecorrenciaRepository {
                 """;
         // Prepara comando SQL
         try (PreparedStatement comando = conexao.prepareStatement(sqlDias)) {
-            // Para cada dia da lista
+            // Para cada elemento dia na lista DiasDoMes
             for (Recorrencia.DiaMes dia : recorrencia.getDiasDoMes()) {
 
                 // Insere dados/atributos no comando SQL (define valor do parametro "?")
@@ -89,7 +89,7 @@ public class RecorrenciaRepository {
                 if (dia.isUltimoDia()) {
                     // Insere null (último dia do mês não é representado por um número fixo)
                     comando.setNull(2, Types.INTEGER);
-                    // Se não
+                // Se não
                 } else {
                     // Insere dia
                     comando.setObject(2, dia.getDia());
@@ -112,8 +112,9 @@ public class RecorrenciaRepository {
 
         // Prepara comando SQL
         try (PreparedStatement comando = conexao.prepareStatement(sqlSemanas)) {
-            // Para cada semana da lista
+            // Para cada elemento semana na lista SemanasMes
             for (Recorrencia.SemanaMes semana : recorrencia.getSemanasMes()) {
+
                 // Insere dados/atributos no comando SQL (define valor do parametro "?")
                 comando.setInt(1, recorrenciaId);
                 comando.setString(2, semana.getPosicaoMes().name());
@@ -132,9 +133,9 @@ public class RecorrenciaRepository {
                 VALUES (?, ?, ?)
                 """;
 
-        // Prepara SQL
+        // Prepara comando SQL
         try (PreparedStatement comando = conexao.prepareStatement(sqlAnuais)) {
-            // Para cada data da lista
+            // Para cada elemento data na lista DatasAnuais
             for (Recorrencia.DataAnual data : recorrencia.getDatasAnuais()) {
 
                 // Insere dados/atributos no comando SQL (define valor do parametro "?")
@@ -161,10 +162,11 @@ public class RecorrenciaRepository {
 
         // Prepara (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) SQL
         try (PreparedStatement comando = conexao.prepareStatement(sql)) {
+
             // Define atributos/dados que preencherão os "?"
             comando.setInt(1, tarefaId);
 
-            // Executa consulta SQL
+            // Executa consulta SQL e guarda sua saida (elemento do id informado da tabela recorrencia)
             try (ResultSet resultado = comando.executeQuery()) {
                 // Se resultado (ResultSet) tem alguma linha
                 if (resultado.next()) {
@@ -173,8 +175,10 @@ public class RecorrenciaRepository {
                     Recorrencia recorrencia = new Recorrencia();
 
                     // Insere dados no objeto
-                    // Pega tipo do banco de dados, converte para Enum e insere no objeto
+
+                    // Pega tipo de recorrencia no resultado (ResultSet), converte para Enum e insere no objeto
                     recorrencia.setTipoRecorrencia(model.TipoRecorrencia.valueOf(resultado.getString("tipo_recorrencia")));
+
                     recorrencia.setIntervalo(resultado.getInt("intervalo"));
                     java.sql.Date dataInicio = resultado.getDate("data_inicio");
 
@@ -188,14 +192,15 @@ public class RecorrenciaRepository {
 
                     // Se dias não for null nem vazio
                     if (dias != null && !dias.isEmpty()) {
-                        // Enquanto houver dia separa eles, quando houver ","
+                        // Enquanto houver elementos dia na tabelas dias separa eles com ","
                         for (String dia : dias.split(",")) {
 
-                            // Converte String em dia da semana, e adiciona a lista
+                            // Converte em dia da semana, e adiciona a lista elemento dia a lista DiasSemana
                             recorrencia.getDiasSemana().add(DayOfWeek.valueOf(dia));
                         }
                     }
 
+                    // Pega regra do resultado (ResultSet)
                     String regra = resultado.getString("regra_calendario");
 
                     // Se regra for diferente de NULL
