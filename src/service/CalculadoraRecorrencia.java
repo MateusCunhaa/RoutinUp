@@ -21,7 +21,7 @@ public class CalculadoraRecorrencia {
         LocalDate inicio = recorrencia.getDataInicio();
 
         // Se a for antes deinicio
-        if(data.isBefore(inicio)){
+        if (data.isBefore(inicio)) {
             // Retorna false
             return false;
         }
@@ -49,7 +49,7 @@ public class CalculadoraRecorrencia {
         }
 
         // Se intervalo menor ou igual a 0
-        if (intervalo <= 0){
+        if (intervalo <= 0) {
             // Retorna False
             return false;
         }
@@ -67,12 +67,12 @@ public class CalculadoraRecorrencia {
             // Caso 2: Toda sexta, Segunda, quarta e sexta, A cada 2 semanas na sexta-feira
             case SEMANAL:
                 // Busca o inicio,domingo anterior ou a propia data caso seja domingo
-                LocalDate inicioSemana = inicio.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY) );
+                LocalDate inicioSemana = inicio.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
                 // Busca a data atual,domingo anterior ou a propia data caso seja domingo
                 LocalDate semanaAtual = data.with(TemporalAdjusters.previousOrSame(DayOfWeek.SUNDAY));
 
                 // Quantidade de semanas entre inicio e semana atual
-                long semanas = ChronoUnit.WEEKS.between(inicioSemana,semanaAtual);
+                long semanas = ChronoUnit.WEEKS.between(inicioSemana, semanaAtual);
 
                 // Se numero de semanas desde o inicio dividido por intervalo não tiver resto 0
                 if (semanas % intervalo != 0) {
@@ -81,11 +81,10 @@ public class CalculadoraRecorrencia {
                 }
 
                 // Se dias da semana vazio ou NULL
-                if (recorrencia.getDiasSemana() == null || recorrencia.getDiasSemana().isEmpty() ) {
+                if (recorrencia.getDiasSemana() == null || recorrencia.getDiasSemana().isEmpty()) {
                     // Verifica se data atual e data de inicio são o mesmo dia da semana
                     return data.getDayOfWeek() == inicio.getDayOfWeek();
                 }
-
 
 
                 // Pega dias escolhidos e checa o dia atual (Ver se é o dia escolhido)
@@ -116,14 +115,8 @@ public class CalculadoraRecorrencia {
                     // Retorna falso
                     return false;
                 }
-
-                // Se mes do ano de recorrencia for null ou mes atual diferente de do mes de recorrencia
-                if (recorrencia.getMesDoAno() == null || data.getMonthValue() != recorrencia.getMesDoAno()) {
-                    // Retorna falso
-                    return false;
-                }
-                // Verifica se a data informada corresponde ao dia do mês definido na recorrência
-                return correspondeAoDiaDoMes(recorrencia, data);
+                // Pega lista de datas do objeto, verifica se pelo menos um elemento possui o mesmo mês e dia da data consultada (hoje)
+                return recorrencia.getDatasAnuais().stream().anyMatch(dataAnual -> dataAnual.getMes() == data.getMonthValue() && dataAnual.getDia() == data.getDayOfMonth());
 
             // Caso padrão
             default:
@@ -138,47 +131,45 @@ public class CalculadoraRecorrencia {
         // Se regra calendario busca dia do mes (ex: 15)
         if (recorrencia.getRegraCalendario() == Recorrencia.RegraCalendario.DIA_DO_MES) {
 
-            // Se for ultimo dia do mes
-            if (recorrencia.isUltimoDiaMes()) {
+            // Retorna a verificação se pelo menos um elemento da lista diasDoMes atende a uma determinada condição.
+            return recorrencia.getDiasDoMes().stream().anyMatch(dia -> {
 
-                // Retorna boolean, se dia atual é igual tamanho do mes atual
-                return data.getDayOfMonth() == data.lengthOfMonth();
-            }
+                // Se for ultimo dia do mes
+                if (dia.isUltimoDia()) {
 
-            // Se o dia do mes estiver NULL
-            if (recorrencia.getDiaDoMes() == null) {
-                // Retorna falso
-                return false;
-            }
+                    // Retorna boolean, se dia atual é igual tamanho do mes atual
+                    return data.getDayOfMonth() == data.lengthOfMonth();
+                }
 
-            // Retorna comparação entre o dia do mês da data atual e o dia do mês configurado
-            return data.getDayOfMonth() == recorrencia.getDiaDoMes();
+                // Retorna De data ecolhida não é NULL comparar com o dia do mês da data atual
+                return dia.getDia() != null && data.getDayOfMonth() == dia.getDia();
+            });
         }
 
-        // Se regra calendario busca dia da semana (ex: segunda)
+        // Se o dia do mes estiver NULL
         if (recorrencia.getRegraCalendario() == Recorrencia.RegraCalendario.DIA_DA_SEMANA) {
 
-           // Se dia da semana dentro do mês (ex: Segunda) for NULL ou posicao do mes (ex: Primeira segunda do mes)
-            if (recorrencia.getDiaSemanaMes() == null || recorrencia.getPosicaoMes() == null) {
-                // Retorna falso
-                return false;
-            }
+            // Retorna a verificação se pelo menos um elemento da lista SemanaMes atende a uma determinada condição.
+            return recorrencia.getSemanasMes().stream().anyMatch(semana -> {
+                // Se dia da semana for diferente de dia atual
+                if (data.getDayOfWeek() != semana.getDiaSemana()) {
+                    // Retorna falso
+                    return false;
+                }
+                // Se a semana escolhida for a ultima do mes
+                if (semana.getPosicaoMes() == Recorrencia.PosicaoMes.ULTIMA) {
 
-            // Se dia do mes for diferente dia da semana dentro do mes
-            if (data.getDayOfWeek() != recorrencia.getDiaSemanaMes()) {
-                // Retorna falso
-                return false;
-            }
+                    // Adiciona 7 dias e verifica se permanece no mesmo mês
+                    return data.plusWeeks(1).getMonthValue() != data.getMonthValue();
+                }
 
-            // Se posição do mes (Primeira, ULTIMA, etc (semana)) for ultima semana
-            if (recorrencia.getPosicaoMes() == Recorrencia.PosicaoMes.ULTIMA) {
-                // Adiciona 7 dias (Semana) e verifica qual mes esta ultimo dia dessa semana e compara se esta no mes que estamos
-                return data.plusWeeks(1).getMonthValue() != data.getMonthValue();
-            }
-            // Calcula qual semana do mes uma data esta
-            int semana = ((data.getDayOfMonth() - 1) / 7) + 1;
-            // Retorna boolean, semana do mês atual está corresponde à posição escolhida na recorrência.
-            return semana == recorrencia.getPosicaoMes().getValor();
+                // Calcula qual semana do mes uma data esta
+                int semanaAtual = ((data.getDayOfMonth() - 1) / 7) + 1;
+
+                // Retorna se semana atual corresponde à posição escolhida
+                return semanaAtual == semana.getPosicaoMes().getValor();
+
+            });
         }
         // Retorna falso
         return false;

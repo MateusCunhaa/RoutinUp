@@ -6,13 +6,15 @@ import model.Recorrencia;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.DayOfWeek;
-import java.util.stream.Collectors;
+
 
 public class RecorrenciaRepository {
 
-    public void salvar (Connection conexao, Recorrencia recorrencia, int tarefaId) throws SQLException {
+    public void salvar(Connection conexao, Recorrencia recorrencia, int tarefaId) throws SQLException {
 
         // Define consulta SQL (Se trata de uma consulta pois possui Returning)
         String sql = """
@@ -22,193 +24,527 @@ public class RecorrenciaRepository {
                     intervalo,
                     data_inicio,
                     dias_semana,
-                    regra_calendario,
-                    dia_do_mes,
-                    ultimo_dia_mes,
-                    mes_do_ano,
-                   posicao_mes,
-                   dia_semana_mes
+                    regra_calendario
                 )
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                 """;
+                 VALUES (?, ?, ?, ?, ?, ?)
+                RETURNING id
+                """;
 
-    // Não conecta ao banco de dados ja foi conectado na declaração do metodo, Prepara (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) SQL
-    try (PreparedStatement comando = conexao.prepareStatement(sql)) {
+        int recorrenciaId;
 
-        // Define atributos/dados que preencherão os "?"
-        comando.setInt(1, tarefaId);
-        comando.setString(2, recorrencia.getTipoRecorrencia().name());
-        comando.setInt(3, recorrencia.getIntervalo());
-        comando.setDate(4, java.sql.Date.valueOf(recorrencia.getDataInicio()));
+        // Não conecta ao banco de dados ja foi conectado na declaração do metodo, Prepara (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) SQL
+        try (PreparedStatement comando = conexao.prepareStatement(sql)) {
 
-        // Junta todos elementos em uma unica variavel, formata e separa dados por virgula
-        String dias = recorrencia.getDiasSemana().stream().map(DayOfWeek::name).collect(Collectors.joining(","));
-        comando.setString(5, dias);
+            // Define atributos/dados que preencherão os "?"
+            comando.setInt(1, tarefaId);
+            comando.setString(2, recorrencia.getTipoRecorrencia().name());
+            comando.setInt(3, recorrencia.getIntervalo());
 
-        comando.setString(6, recorrencia.getRegraCalendario() != null ? recorrencia.getRegraCalendario().name() : null);
-        comando.setObject(7, recorrencia.getDiaDoMes());
-        comando.setBoolean(8, recorrencia.isUltimoDiaMes());
-        comando.setObject(9, recorrencia.getMesDoAno());
-        comando.setString(10, recorrencia.getPosicaoMes() != null ? recorrencia.getPosicaoMes().name() : null);
-        comando.setString(11, recorrencia.getDiaSemanaMes() != null ? recorrencia.getDiaSemanaMes().name() : null);
+            // Se data inicio for diferente de NULL
+            if (recorrencia.getDataInicio() != null) {
+                comando.setDate(4, java.sql.Date.valueOf(recorrencia.getDataInicio()));
+                // Se não
+            } else {
 
-        // Executa comando SQL
-        comando.executeUpdate();
+                comando.setNull(4, Types.DATE);
+            }
 
+            // Junta todos elementos em uma unica variavel, formata e separa dados por virgula
+            String dias = recorrencia.getDiasSemana().stream().map(DayOfWeek::name).collect(java.util.stream.Collectors.joining(","));
+            comando.setString(5, dias);
+
+            // Pega regra calendario confere se é diferente de null e define qual dado vai entrar
+            comando.setString(6, recorrencia.getRegraCalendario() != null ? recorrencia.getRegraCalendario().name() : null);
+
+            // Executa cpnsulta
+            try (ResultSet resultado = comando.executeQuery()) {
+
+                // Se resultado (ResultSet) tem alguma linha
+                if (resultado.next()) {
+                    // Puxa id da consulta
+                    recorrenciaId = resultado.getInt("id");
+                    // Se não
+                } else {
+                    // Comunica excessao
+                    throw new SQLException("Não foi possível recuperar o ID da recorrência.");
+                }
+            }
+        }
+
+        // Define consulta SQL
+        String sqlDias = """
+                    INSERT INTO recorrencia_dias_mes
+                    (recorrencia_id, dia, ultimo_dia)
+                    VALUES (?, ?, ?)
+                """;
+        // Prepara comando SQL
+        try (PreparedStatement comando = conexao.prepareStatement(sqlDias)) {
+            // Para cada dia da lista
+            for (Recorrencia.DiaMes dia : recorrencia.getDiasDoMes()) {
+
+                // Insere dados/atributos no comando SQL (define valor do parametro "?")
+                comando.setInt(1, recorrenciaId);
+
+                // Se for o ultimo dia
+                if (dia.isUltimoDia()) {
+                    // Insere null (último dia do mês não é representado por um número fixo)
+                    comando.setNull(2, Types.INTEGER);
+                    // Se não
+                } else {
+                    // Insere dia
+                    comando.setObject(2, dia.getDia());
+                }
+
+                comando.setBoolean(3, dia.isUltimoDia());
+
+                // Guarda os valores atuais dos parâmetros SQL para execução em lote
+                comando.addBatch();
+            }
+            // Executa o lote
+            comando.executeBatch();
+        }
+        // Define comando SQL
+        String sqlSemanas = """
+                INSERT INTO recorrencia_semanas_mes
+                (recorrencia_id, posicao_mes, dia_semana)
+                VALUES (?, ?, ?)
+                """;
+
+        // Prepara comando SQL
+        try (PreparedStatement comando = conexao.prepareStatement(sqlSemanas)) {
+            // Para cada semana da lista
+            for (Recorrencia.SemanaMes semana : recorrencia.getSemanasMes()) {
+                // Insere dados/atributos no comando SQL (define valor do parametro "?")
+                comando.setInt(1, recorrenciaId);
+                comando.setString(2, semana.getPosicaoMes().name());
+                comando.setString(3, semana.getDiaSemana().name());
+
+                // Guarda os valores atuais dos parâmetros SQL para execução em lote
+                comando.addBatch();
+            }
+            // Executa o lote
+            comando.executeBatch();
+        }
+
+        String sqlAnuais = """
+                INSERT INTO recorrencia_datas_anuais
+                (recorrencia_id, mes, dia)
+                VALUES (?, ?, ?)
+                """;
+
+        // Prepara SQL
+        try (PreparedStatement comando = conexao.prepareStatement(sqlAnuais)) {
+            // Para cada data da lista
+            for (Recorrencia.DataAnual data : recorrencia.getDatasAnuais()) {
+
+                // Insere dados/atributos no comando SQL (define valor do parametro "?")
+                comando.setInt(1, recorrenciaId);
+                comando.setInt(2, data.getMes());
+                comando.setInt(3, data.getDia());
+
+                // Guarda os valores atuais dos parâmetros SQL para execução em lote
+                comando.addBatch();
+            }
+            // Executa o lote
+            comando.executeBatch();
+        }
     }
-}
 
-public Recorrencia buscarPorTarefa(int tarefaId) {
+    public Recorrencia buscarPorTarefa(Connection conexao, int tarefaId) throws SQLException {
 
         // Define consulta SQL
         String sql = """
-            SELECT *
-            FROM recorrencia
-            WHERE tarefa_id = ?
-            """;
+                SELECT *
+                FROM recorrencia
+                WHERE tarefa_id = ?
+                """;
 
-        // Conecta ao banco de dados, prepara (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) SQL
-        try (Connection conexao = Conexao.conectar(); PreparedStatement comando = conexao.prepareStatement(sql)) {
+        // Prepara (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) SQL
+        try (PreparedStatement comando = conexao.prepareStatement(sql)) {
             // Define atributos/dados que preencherão os "?"
             comando.setInt(1, tarefaId);
 
             // Executa consulta SQL
-            var resultado = comando.executeQuery();
+            try (ResultSet resultado = comando.executeQuery()) {
+                // Se resultado (ResultSet) tem alguma linha
+                if (resultado.next()) {
 
-            // Se resultado (ResultSet) tem alguma linha
-            if (resultado.next()) {
-                // Cria objeto
-                Recorrencia recorrencia = new Recorrencia();
-                // Atributos do objeto
-                // Pega dado do banco de dados transforma em constante do enum e coloca no objeto
-                recorrencia.setTipoRecorrencia(model.TipoRecorrencia.valueOf(resultado.getString("tipo_recorrencia")));
+                    // Cria objeto
+                    Recorrencia recorrencia = new Recorrencia();
 
-                recorrencia.setIntervalo(resultado.getInt("intervalo"));
-                recorrencia.setDataInicio(resultado.getDate("data_inicio").toLocalDate());
+                    // Insere dados no objeto
+                    // Pega tipo do banco de dados, converte para Enum e insere no objeto
+                    recorrencia.setTipoRecorrencia(model.TipoRecorrencia.valueOf(resultado.getString("tipo_recorrencia")));
+                    recorrencia.setIntervalo(resultado.getInt("intervalo"));
+                    java.sql.Date dataInicio = resultado.getDate("data_inicio");
 
-                // Pega dias do banco de dados
-                String dias = resultado.getString("dias_semana");
-                // Se dias não forem NULL ou vazio
-                if (dias != null && !dias.isEmpty()) {
-
-                    // Enquanto houver elementos, Divide a String toda vez que encontra uma vírgula (Vira varios elementos)
-                    for (String dia : dias.split(",")) {
-                        // Pega dias do banco de dados, converte para constante enum e Adiciona
-                        recorrencia.getDiasSemana().add(DayOfWeek.valueOf(dia));
+                    // Se data inicio diferente de null
+                    if (dataInicio != null) {
+                        // Converte valor (Date -> toLocalDate)
+                        recorrencia.setDataInicio(dataInicio.toLocalDate());
                     }
+
+                    String dias = resultado.getString("dias_semana");
+
+                    // Se dias não for null nem vazio
+                    if (dias != null && !dias.isEmpty()) {
+                        // Enquanto houver dia separa eles, quando houver ","
+                        for (String dia : dias.split(",")) {
+
+                            // Converte String em dia da semana, e adiciona a lista
+                            recorrencia.getDiasSemana().add(DayOfWeek.valueOf(dia));
+                        }
+                    }
+
+                    String regra = resultado.getString("regra_calendario");
+
+                    // Se regra for diferente de NULL
+                    if (regra != null) {
+
+                        // Converte a String em um valor Enum
+                        recorrencia.setRegraCalendario(Recorrencia.RegraCalendario.valueOf(regra));
+                    }
+                    // Pega id da recorrencia
+                    int recorrenciaId = resultado.getInt("id");
+                    // Busca os vários dias específicos do mês
+                    buscarDiasMes(conexao, recorrencia, recorrenciaId);
+                    // Busca as várias combinações de posição e dia da semana
+                    buscarSemanasMes(conexao, recorrencia, recorrenciaId);
+                    // Busca as várias datas específicas do ano
+                    buscarDatasAnuais(conexao, recorrencia, recorrenciaId);
+
+                    // Retorna objeto
+                    return recorrencia;
                 }
 
-                // Pega regra calendario do banco de dados
-                String regra = resultado.getString("regra_calendario");
-                // Se regra calendario for diferente de NULL
-                if (regra != null) {
-                    // Converte atributo e atribui a regra calendario
-                    recorrencia.setRegraCalendario(Recorrencia.RegraCalendario.valueOf(regra));
-                }
-
-                // Pega dia do mes do banco de dados
-                int diaDoMes = resultado.getInt("dia_do_mes");
-                // Se for diferente de NULL
-                if (!resultado.wasNull()) {
-                    // Atribui dia do mes
-                    recorrencia.setDiaDoMes(diaDoMes);
-                }
-
-                // Atribui se ocorrencia é no ultimo dia do mes
-                recorrencia.setUltimoDiaMes(resultado.getBoolean("ultimo_dia_mes"));
-
-                // Pega mes do banco de dados
-                int mes = resultado.getInt("mes_do_ano");
-                // Se for diferente de NULL
-                if (!resultado.wasNull()) {
-                    // Atribui mes
-                    recorrencia.setMesDoAno(mes);
-                }
-
-                // Pega posicao mes do banco de dados
-                String posicao = resultado.getString("posicao_mes");
-                // Se for diferente de NULL
-                if (posicao != null) {
-
-                    // Converte atributo e atribui a posicao mes
-                    recorrencia.setPosicaoMes(Recorrencia.PosicaoMes.valueOf(posicao));
-                }
-
-                // Pega dias da semana do banco de dados
-                String diaSemana = resultado.getString("dia_semana_mes");
-                // Se não for NULL
-                if (diaSemana != null) {
-
-                    // Converte atributo e atribui a dias da semana
-                    recorrencia.setDiaSemanaMes(DayOfWeek.valueOf(diaSemana));
-                }
-                // Retorna objeto
-                return recorrencia;
+                // Retorna NULL
+                return null;
             }
-            // Retorna NULL
-            return null;
-
-        // Pega excessao
-        } catch (SQLException e) {
-            // Comunica excessao
-            throw new RuntimeException(e);
         }
-}
+    }
 
-public void atualizar(Recorrencia recorrencia, int tarefaId) {
+    private void buscarDiasMes(Connection conexao, Recorrencia recorrencia, int recorrenciaId) throws SQLException {
+
+        // Define consulta SQL
+        String sql = """
+                SELECT dia, ultimo_dia
+                FROM recorrencia_dias_mes
+                WHERE recorrencia_id = ?
+                ORDER BY id
+                """;
+
+        // Prepara comando SQL
+        try (PreparedStatement comando = conexao.prepareStatement(sql)) {
+            // Define atributos/dados que preencherão os "?"
+            comando.setInt(1, recorrenciaId);
+
+            // Executa consulta SQL
+            try (ResultSet resultado = comando.executeQuery()) {
+
+                // Enquanto resultado (ResultSet) tiver elementos na lista
+                while (resultado.next()) {
+
+                    // Pega dados de resultado (ResultSet)
+                    int dia = resultado.getInt("dia");
+                    boolean diaNulo = resultado.wasNull();
+
+                    boolean ultimoDia = resultado.getBoolean("ultimo_dia");
+
+                    // Se dia Nulo for NULL insere NULL se não insere o dia
+                    Integer diaValor = diaNulo ? null : dia;
+
+                    // Cria objeto e insere a lista de dias do mês da recorrência
+                    recorrencia.getDiasDoMes().add(new Recorrencia.DiaMes(diaValor, ultimoDia));
+
+                }
+            }
+        }
+    }
+
+    private void buscarSemanasMes(Connection conexao, Recorrencia recorrencia, int recorrenciaId) throws SQLException {
+
+        // Define consulta SQL
+        String sql = """
+                SELECT  posicao_mes, dia_semana
+                FROM recorrencia_semanas_mes
+                WHERE recorrencia_id = ?
+                ORDER BY id
+                """;
+
+        // Prepara comando SQL
+        try (PreparedStatement comando = conexao.prepareStatement(sql)) {
+            // Define atributos/dados que preencherão os "?"
+            comando.setInt(1, recorrenciaId);
+
+            // Executa consulta SQL
+            try (ResultSet resultado = comando.executeQuery()) {
+                // Enquanto resultado (ResultSet) tiver elementos na lista
+                while (resultado.next()) {
+
+                    // Pega dados de resultado (ResultSet), Converte para Enum
+                    Recorrencia.PosicaoMes posicao = Recorrencia.PosicaoMes.valueOf(resultado.getString("posicao_mes"));
+                    DayOfWeek diaSemana = DayOfWeek.valueOf(resultado.getString("dia_semana"));
+
+                    // criando objeto SemanaMes e adiciona ele a recorrencia
+                    recorrencia.getSemanasMes().add(new Recorrencia.SemanaMes(posicao, diaSemana));
+
+
+                }
+            }
+        }
+    }
+
+    private void buscarDatasAnuais(Connection conexao, Recorrencia recorrencia, int recorrenciaId) throws SQLException {
+
+        // Define consulta SQL
+        String sql = """
+                SELECT mes, dia
+                FROM recorrencia_datas_anuais
+                WHERE recorrencia_id = ?
+                ORDER BY mes, dia
+                """;
+
+        // Prepara comando SQL
+        try (PreparedStatement comando = conexao.prepareStatement(sql)) {
+            // Define atributos/dados que preencherão os "?"
+            comando.setInt(1, recorrenciaId);
+
+            // Executa consulta SQL
+            try (ResultSet resultado = comando.executeQuery()) {
+                // Enquanto resultado (ResultSet) tiver elementos na lista
+                while (resultado.next()) {
+
+                    // Pega elementos do resultado (ResultSet)
+                    int mes = resultado.getInt("mes");
+                    int dia = resultado.getInt("dia");
+
+                    // cria objeto e adiciona ele a recorrencia
+                    recorrencia.getDatasAnuais().add(new Recorrencia.DataAnual(mes, dia));
+                }
+            }
+        }
+    }
+
+    public void atualizar(Connection conexao, Recorrencia recorrencia, int tarefaId) throws SQLException {
 
         // Define comando SQL
         String sql = """
-            UPDATE recorrencia SET
-                tipo_recorrencia = ?,
-                intervalo = ?,
-                data_inicio = ?,
-                dias_semana = ?,
-                regra_calendario = ?,
-                dia_do_mes = ?,
-                ultimo_dia_mes = ?,
-                mes_do_ano = ?,
-                posicao_mes = ?,
-                dia_semana_mes = ?
-            WHERE tarefa_id = ?            
+                UPDATE recorrencia SET
+                    tipo_recorrencia = ?,
+                    intervalo = ?,
+                    data_inicio = ?,
+                    dias_semana = ?,
+                    regra_calendario = ?
+                    WHERE tarefa_id = ?
                 """;
 
-        // Conecta ao banco de dados, prepara (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) SQL
-        try (Connection conexao = Conexao.conectar(); PreparedStatement comando = conexao.prepareStatement(sql)){
+        // Prepara comando
+        try (PreparedStatement comando = conexao.prepareStatement(sql)) {
 
             // Define atributos/dados que preencherão os "?"
             comando.setString(1, recorrencia.getTipoRecorrencia().name());
             comando.setInt(2, recorrencia.getIntervalo());
-            comando.setDate(3, java.sql.Date.valueOf(recorrencia.getDataInicio()));
 
-            // Junta todos elementos em uma unica variavel, formata e separa dados por virgula
-            String dias = recorrencia.getDiasSemana().stream().map(DayOfWeek::name).collect(Collectors.joining(","));
+            // Se data inicio for diferente de NULL
+            if (recorrencia.getDataInicio() != null) {
+                // Converte pra Date
+                comando.setDate(3, java.sql.Date.valueOf(recorrencia.getDataInicio()));
+                // Se não
+            } else {
+                // Insere NULL
+                comando.setNull(3, Types.DATE);
+            }
+            // Converte os Enums em String e reúne todos em uma única String separados por vírgulas
+            String dias = recorrencia.getDiasSemana().stream().map(DayOfWeek::name).collect(java.util.stream.Collectors.joining(","));
+
             comando.setString(4, dias);
 
-            // Se for diferente null de pega o dado e coloca em String, se não coloca null
+            // Se regra calendario for diferente de NULL insere ragra calendario formatado, se não retorna NULL
             comando.setString(5, recorrencia.getRegraCalendario() != null ? recorrencia.getRegraCalendario().name() : null);
-            comando.setObject(6, recorrencia.getDiaDoMes());
-            comando.setBoolean(7, recorrencia.isUltimoDiaMes());
-            comando.setObject(8, recorrencia.getMesDoAno());
+            comando.setInt(6, tarefaId);
 
-            // Se for diferente null de pega o dado e coloca em String, se não coloca null
-            comando.setString(9, recorrencia.getPosicaoMes() != null ? recorrencia.getPosicaoMes().name() : null);
-
-            // Se for diferente null de pega o dado e coloca em String, se não coloca null
-            comando.setString(10, recorrencia.getDiaSemanaMes() != null ? recorrencia.getDiaSemanaMes().name() : null);
-            comando.setInt(11, tarefaId);
-
-            // Executa comando SQL e retorna quantas linhas foram afetadas
+            // Executa comando SQL e retorna quantia de linhas afetadas
             int linhasAfetadas = comando.executeUpdate();
 
-        // Pega excessao
-        }catch (SQLException e) {
-            // Comunica excessao
-            throw new RuntimeException(e);
+            // Se linhas afetadas for 0
+            if (linhasAfetadas == 0) {
+
+                // Comunica excessao
+                throw new SQLException("Recorrência não encontrada para atualizar.");
+            }
         }
-}
+        // Metodo que remove os dias antigos antes de salvar as novas
+        excluirEscolhas(conexao, tarefaId);
+        // Metodo recupera ID da recorrencia
+        int recorrenciaId = buscarIdRecorrencia(conexao, tarefaId);
 
+        // Salva novamente as escolhas atualizadas
+        salvarDiasMes(conexao, recorrencia, recorrenciaId);
+        salvarSemanasMes(conexao, recorrencia, recorrenciaId);
+        salvarDatasAnuais(conexao, recorrencia, recorrenciaId);
 
+    }
 
+    private void excluirEscolhas(Connection conexao, int tarefaId) throws SQLException {
 
+        // Define comando SQL
+        String sql = """
+                DELETE FROM recorrencia_dias_mes
+                WHERE recorrencia_id = (
+                    SELECT id FROM recorrencia WHERE tarefa_id = ?
+                );
+                
+                DELETE FROM recorrencia_semanas_mes
+                WHERE recorrencia_id = (
+                    SELECT id FROM recorrencia WHERE tarefa_id = ?
+                );
+                
+                DELETE FROM recorrencia_datas_anuais
+                WHERE recorrencia_id = (
+                    SELECT id FROM recorrencia WHERE  tarefa_id = ?
+                )            
+                """;
+
+        String[] comandos = {
+                """
+            DELETE FROM recorrencia_dias_mes
+            WHERE recorrencia_id = (SELECT id FROM recorrencia WHERE tarefa_id = ?)
+            """,
+                """
+            DELETE FROM recorrencia_semanas_mes
+            WHERE recorrencia_id = (SELECT id FROM recorrencia WHERE tarefa_id = ?)
+            """,
+                """
+            DELETE FROM recorrencia_datas_anuais
+            WHERE recorrencia_id = (SELECT id FROM recorrencia WHERE tarefa_id = ?)
+            """
+        };
+        // Enquanto houver elementos comandoSQL na lista comandos
+        for (String comandoSQL : comandos) {
+            // Prepara comando SQL
+            try (PreparedStatement comando = conexao.prepareStatement(comandoSQL)) {
+                // Define atributos/dados que preencherão os "?"
+                comando.setInt(1, tarefaId);
+
+                // Executa comando SQL
+                comando.executeUpdate();
+            }
+        }
+    }
+
+    private int buscarIdRecorrencia(Connection conexao, int tarefaId) throws SQLException {
+
+        // Define consulta SQL
+        String sql = """
+                SELECT id
+                FROM recorrencia
+                WHERE tarefa_id = ?
+                """;
+
+        // Prepara consulta SQL
+        try (PreparedStatement comando = conexao.prepareStatement(sql)) {
+            // Define atributos/dados que preencherão os "?"
+            comando.setInt(1, tarefaId);
+
+            // Executa consulta SQL
+            try (ResultSet resultado = comando.executeQuery()) {
+                // Se resultado (ResultSet) possuir alguma linha
+                if (resultado.next()) {
+
+                    return resultado.getInt("id");
+                }
+                throw new SQLException("Recorrência não encontrada.");
+            }
+        }
+    }
+
+    private void salvarDiasMes(Connection conexao, Recorrencia recorrencia, int recorrenciaId) throws SQLException {
+
+        // Define comando SQL
+        String sql = """
+                INSERT INTO recorrencia_dias_mes
+                (recorrencia_id, dia, ultimo_dia)
+                VALUES (?, ?, ?)
+                """;
+
+        // Prepara comando SQL
+        try (PreparedStatement comando = conexao.prepareStatement(sql)) {
+
+            // Enquanto houver elementos dia na lista Dia do mes
+            for (Recorrencia.DiaMes dia : recorrencia.getDiasDoMes()) {
+
+                // Define atributos/dados que preencherão os "?"
+                comando.setInt(1, recorrenciaId);
+                // Se for o ultimo dia
+                if (dia.isUltimoDia()) {
+                    // Insere NULL
+                    comando.setNull(2, Types.INTEGER);
+                    // Se não
+                } else {
+                    // Insera dia do comando (Conexao)
+                    comando.setObject(2, dia.getDia());
+                }
+
+                comando.setBoolean(3, dia.isUltimoDia());
+
+                // Guarda os valores atuais dos parâmetros SQL para execução em lote
+                comando.addBatch();
+            }
+            // Executa o lote
+            comando.executeBatch();
+
+        }
+    }
+
+    private void salvarSemanasMes(Connection conexao, Recorrencia recorrencia, int recorrenciaId) throws SQLException {
+
+        // Define comando SQL
+        String sql = """
+                INSERT INTO recorrencia_semanas_mes
+                (recorrencia_id, posicao_mes, dia_semana)
+                VALUES (?, ?, ?)
+                """;
+
+        // Prepara comando SQL
+        try (PreparedStatement comando = conexao.prepareStatement(sql)) {
+
+            // Enquanto tiver elementos semana na lista SemanasMes
+            for (Recorrencia.SemanaMes semana : recorrencia.getSemanasMes()) {
+                // Define atributos/dados que preencherão os "?"
+                comando.setInt(1, recorrenciaId);
+                comando.setString(2, semana.getPosicaoMes().name());
+                comando.setString(3, semana.getDiaSemana().name());
+
+                // Guarda os valores atuais dos parâmetros SQL para execução em lote
+                comando.addBatch();
+            }
+            // Executa o lote
+            comando.executeBatch();
+        }
+    }
+
+    private void salvarDatasAnuais(Connection conexao, Recorrencia recorrencia, int recorrenciaId) throws SQLException {
+
+        String sql = """
+                INSERT INTO recorrencia_datas_anuais
+                (recorrencia_id, mes, dia)
+                VALUES (?, ?, ?)
+                """;
+
+        // Prepara comando SQL
+        try (PreparedStatement comando = conexao.prepareStatement(sql)) {
+            // Enquanto houver elementos data na lista DatasAnuais
+            for (Recorrencia.DataAnual data : recorrencia.getDatasAnuais()) {
+                // Define atributos/dados que preencherão os "?"
+                comando.setInt(1, recorrenciaId);
+                comando.setInt(2, data.getMes());
+                comando.setInt(3, data.getDia());
+
+                // Guarda os valores atuais dos parâmetros SQL para execução em lote
+                comando.addBatch();
+            }
+            // Executa lote
+            comando.executeBatch();
+        }
+    }
 }

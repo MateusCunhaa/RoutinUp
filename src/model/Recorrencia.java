@@ -1,9 +1,14 @@
 package model;
 
+import database.Conexao;
+
+import java.sql.*;
 import java.time.LocalDate;
 import java.time.DayOfWeek;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Recorrencia {
 
@@ -41,27 +46,129 @@ public class Recorrencia {
         }
     }
 
+    // Cria classe
+    public static class DiaMes {
+
+        // Atributos
+        private Integer dia;
+        private boolean ultimoDia;
+
+        // Contrutor
+        public DiaMes(Integer dia, boolean ultimoDia) {
+
+            this.dia = dia;
+            this.ultimoDia = ultimoDia;
+        }
+
+        public Integer getDia() {
+
+            return dia;
+        }
+
+        public void setDia(Integer dia){
+
+            this.dia = dia;
+        }
+
+        public boolean isUltimoDia(){
+
+            return ultimoDia;
+        }
+
+        public void setUltimoDia(boolean ultimoDia) {
+
+            this.ultimoDia = ultimoDia;
+        }
+    }
+
+    public static class SemanaMes {
+
+        // Atributos
+        private PosicaoMes posicaoMes;
+        private DayOfWeek diaSemana;
+
+        // Construtor
+        public SemanaMes(PosicaoMes posicaoMes, DayOfWeek diaSemana) {
+
+            this.posicaoMes = posicaoMes;
+            this.diaSemana = diaSemana;
+        }
+        // Gets e Sets
+        public PosicaoMes getPosicaoMes() {
+            return posicaoMes;
+        }
+
+        public void setPosicaoMes(PosicaoMes posicaoMes) {
+
+            this.posicaoMes = posicaoMes;
+        }
+
+        public DayOfWeek getDiaSemana() {
+
+            return diaSemana;
+        }
+
+        public void setDiaSemana(DayOfWeek diaSemana) {
+
+            this.diaSemana = diaSemana;
+        }
+    }
+
+    public static class DataAnual {
+
+        // Atributos
+        private int mes;
+        private int dia;
+
+        // Construtor
+        public DataAnual(int mes, int dia) {
+
+            this.mes = mes;
+            this.dia = dia;
+        }
+        // Gets e Sets
+        public int getMes() {
+
+            return mes;
+        }
+
+        public void setMes(int mes) {
+
+            this.mes = mes;
+        }
+
+        public int getDia() {
+
+            return dia;
+        }
+
+        public void setDia(int dia) {
+
+            this.dia = dia;
+        }
+    }
+
     // Atrinutos
     private TipoRecorrencia tipoRecorrencia; // Define enum de frequencia (NUNCA, DIARIA, etc)
     private int intervalo; // Define de quanto em quanto tempo ocorre
     private LocalDate dataInicio; // Data que inicia
     private Set<DayOfWeek> diasSemana; // Dias da semana (segunda, terça, etc)
     private RegraCalendario regraCalendario; // Define enum com critério que será utilizado (DIA_DO_MES (10, 21, etc) ou DIA_DA_SEMANA (segunda, sexta, etc))
-    private Integer diaDoMes; // Dia do mes (19, 23, etc)
-    private boolean ultimoDiaMes; // Indica se recorrencia é ultimo dia do mes
-    private Integer mesDoAno; // Armazena o número do mês
-    private PosicaoMes posicaoMes; // Define enum de qual semana dentro do mes (PRIMEIRA, ULTIMA, etc)
-    private DayOfWeek diaSemanaMes; // Define qual dia da semana será utilizado junto com posicaoMes
+    private List<DiaMes> diasDoMes; // Dia do mes (19, 23, etc)
+    private List<SemanaMes> semanasMes; // Combinações de posição semana e dia da semana (segunda da terceira semana)
+    private List<DataAnual> datasAnuais;
 
     // Construtor
     public Recorrencia() {
 
         this.tipoRecorrencia = TipoRecorrencia.NUNCA;
         this.intervalo = 1;
-        this.dataInicio = LocalDate.now();
+        this.dataInicio = null;
         this.diasSemana = new HashSet<>();
         this.regraCalendario = RegraCalendario.DIA_DO_MES;
-        this.ultimoDiaMes = false;
+        this.diasDoMes = new ArrayList<>();
+        this.semanasMes = new ArrayList<>();
+        this.datasAnuais = new ArrayList<>();
     }
 
     // GETs e SETs
@@ -105,45 +212,31 @@ public class Recorrencia {
         this.regraCalendario = regraCalendario;
     }
 
-    public Integer getDiaDoMes() {
-        return diaDoMes;
+    public List<DiaMes> getDiasDoMes() {
+        return diasDoMes;
     }
 
-    public void setDiaDoMes(Integer diaDoMes) {
-        this.diaDoMes = diaDoMes;
+    public void setDiasDoMes(List<DiaMes> diasDoMes) {
+        this.diasDoMes = diasDoMes;
     }
 
-    public boolean isUltimoDiaMes() {
-        return ultimoDiaMes;
+    public List<SemanaMes> getSemanasMes() {
+        return semanasMes;
     }
 
-    public void setUltimoDiaMes(boolean ultimoDiaMes) {
-        this.ultimoDiaMes = ultimoDiaMes;
+    public void setSemanasMes(List<SemanaMes> semanasMes) {
+        this.semanasMes = semanasMes;
     }
 
-    public Integer getMesDoAno() {
-        return mesDoAno;
+    public List<DataAnual> getDatasAnuais() {
+        return datasAnuais;
     }
 
-    public void setMesDoAno(Integer mesDoAno) {
-        this.mesDoAno = mesDoAno;
-    }
-
-    public PosicaoMes getPosicaoMes() {
-        return posicaoMes;
-    }
-
-    public void setPosicaoMes(PosicaoMes posicaoMes) {
-        this.posicaoMes = posicaoMes;
-    }
-
-    public DayOfWeek getDiaSemanaMes() {
-        return diaSemanaMes;
-    }
-
-    public void setDiaSemanaMes(DayOfWeek diaSemanaMes) {
-        this.diaSemanaMes = diaSemanaMes;
+    public void setDatasAnuais(List<DataAnual> datasAnuais) {
+        this.datasAnuais = datasAnuais;
     }
 
 
 }
+
+

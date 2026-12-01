@@ -119,7 +119,7 @@ public class TarefaRepository {
 
 
                 try {
-                    // desfaz as alterações realizadas pelos comandos SQL, desde que ainda não tenham sido confirmadas pelo commit()
+                    // Desfaz as alterações realizadas pelos comandos SQL, desde que ainda não tenham sido confirmadas pelo commit()
                     conexao.rollback();
                 // Pega excessao
                 } catch (SQLException erroRollback) {
@@ -138,7 +138,7 @@ public class TarefaRepository {
     }
 
 
-    public void atualizar(Tarefa tarefa){
+    public void atualizar(Tarefa tarefa) {
 
         // Define comando SQL
         String sql = """
@@ -153,60 +153,79 @@ public class TarefaRepository {
                 """;
 
         // Conecta ao banco de dados, Prepara (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) comando SQL
-        try (Connection conexao = Conexao.conectar(); PreparedStatement comando = conexao.prepareStatement(sql)){
+        try (Connection conexao = Conexao.conectar()) {
+            // Desativa o salvamento automático das alterações no banco de dados, permitindo que você controle quando elas serão confirmadas ou desfeitas
+            conexao.setAutoCommit(false);
 
-            // Insere dados/atributos no comando SQL (define valor do parametro "?")
-            comando.setString(1, tarefa.getNome());
-            comando.setString(2, tarefa.getDescricao());
-            comando.setString(3, tarefa.getHorario());
-            comando.setDouble(4, tarefa.getDuracao());
-            comando.setDouble(5, tarefa.getPrioridade());
+            try {
 
-            // Se categoria for diferente de null
-            if (tarefa.getCategoria() != null) {
+                try (PreparedStatement comando = conexao.prepareStatement(sql)) {
 
-                // Pega categoria pelo id
-                comando.setInt(6, tarefa.getCategoria().getId());
-            // Se não
-            } else {
+                    // Insere dados/atributos no comando SQL (define valor do parametro "?")
+                    comando.setString(1, tarefa.getNome());
+                    comando.setString(2, tarefa.getDescricao());
+                    comando.setString(3, tarefa.getHorario());
+                    comando.setDouble(4, tarefa.getDuracao());
+                    comando.setDouble(5, tarefa.getPrioridade());
 
-                // Define categoria como null
-                comando.setNull(6, Types.INTEGER);
+                    // Se categoria for diferente de null
+                    if (tarefa.getCategoria() != null) {
+
+                        // Pega categoria pelo id
+                        comando.setInt(6, tarefa.getCategoria().getId());
+                        // Se não
+                    } else {
+
+                        // Define categoria como null
+                        comando.setNull(6, Types.INTEGER);
+                    }
+                    comando.setInt(7, tarefa.getId());
+
+                    // Executa comando SQL e retorna quantidade de kinhas afetadas
+                    int linhasAfetadas = comando.executeUpdate();
+
+                    // Se linhas afetadas igual a 0
+                    if (linhasAfetadas == 0) {
+
+                        throw new SQLException("Tarefa não encontrada para atualizar.");
+                    }
+                }
+
+                // Cria objeto
+                RecorrenciaRepository recorrenciaRepository = new RecorrenciaRepository();
+                // Vai buscar recorrencia relacionada a tarefa (Pelo ID da tarefa)
+                Recorrencia existente = recorrenciaRepository.buscarPorTarefa(conexao ,tarefa.getId());
+
+                // Se existente igual a NULL
+                if (existente == null) {
+                    // Inserir elementos no banco (conexao, recorrencia e Id da tarefa)
+                    recorrenciaRepository.salvar(conexao, tarefa.getRecorrencia(), tarefa.getId());
+                    // Se não
+                } else {
+                    // Atualiza elemento no banco (conexao, recorrencia e Id da tarefa)
+                    recorrenciaRepository.atualizar(conexao, tarefa.getRecorrencia(), tarefa.getId());
+                }
+
+                // Confirmar as alterações no banco de dados
+                conexao.commit();
+                // Pega excessao
+            } catch (Exception e) {
+
+                try {
+                    // Desfaz as alterações SQL realizadas na transação atual que ainda não foram confirmadas pelo commit
+                    conexao.rollback();
+                } catch (SQLException erroRollback) {
+                    // Adiciona excessao segundaria a outra
+                    e.addSuppressed(erroRollback);
+                }
+                throw new RuntimeException("Erro ao atualizar tarefa e recorrência", e);
             }
-            comando.setInt(7, tarefa.getId());
-
-            // Executa comando SQL
-            comando.executeUpdate();
-
-        // Pega excessao
-        }catch (SQLException e){
-
+        } catch (SQLException e) {
             // Comunica excessao
             throw new RuntimeException(e);
         }
-
-        try (Connection conexao = Conexao.conectar()){
-
-        // Cria objeto
-        RecorrenciaRepository recorrenciaRepository = new RecorrenciaRepository();
-
-        // Pega recorrencia da tarefa pelo id dela no banco de dados
-        Recorrencia existente = recorrenciaRepository.buscarPorTarefa(tarefa.getId());
-
-        // Se tiver null
-        if (existente == null) {
-            // Pega recorrencia e id do propio objeto tarefa e salva ambos no banco
-            recorrenciaRepository.salvar(conexao , tarefa.getRecorrencia(), tarefa.getId());
-        // Se não
-        }else {
-            // Pega recorrencia e id do propio objeto tarefa e atualiza ambos no banco
-            recorrenciaRepository.atualizar(tarefa.getRecorrencia(), tarefa.getId());
-        }
-        }catch (SQLException e) {
-
-            throw new RuntimeException(e);
-        }
     }
+
 
     public void atualizarConclusao(Tarefa tarefa){
 
@@ -298,7 +317,7 @@ public class TarefaRepository {
             while (resultado.next()){
 
                 // Cria objeto e guarda objeto tarefa vindo de montarTarefa
-                Tarefa tarefa = montarTarefa(resultado);
+                Tarefa tarefa = montarTarefa(conexao, resultado);
 
                 // Adiciona tarefa a lista
                 tarefas.add(tarefa);
@@ -317,7 +336,7 @@ public class TarefaRepository {
 
     }
 
-    private Tarefa montarTarefa(ResultSet resultado){
+    private Tarefa montarTarefa(Connection conexao, ResultSet resultado){
 
         // Cria ob jeto categoria como null
         Categoria categoria = null;
@@ -355,7 +374,7 @@ public class TarefaRepository {
             // Cria objeto
             RecorrenciaRepository recorrenciaRepository = new RecorrenciaRepository();
             // Salva na variavel recorrencia puxada pelo id da tarefa
-            Recorrencia recorrencia = recorrenciaRepository.buscarPorTarefa(tarefa.getId());
+            Recorrencia recorrencia = recorrenciaRepository.buscarPorTarefa(conexao, tarefa.getId());
             // Se recorrencia não for null
             if (recorrencia != null ) {
                 tarefa.setRecorrencia(recorrencia);
