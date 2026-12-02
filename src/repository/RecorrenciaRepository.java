@@ -16,6 +16,9 @@ public class RecorrenciaRepository {
 
     public void salvar(Connection conexao, Recorrencia recorrencia, int tarefaId) throws SQLException {
 
+        // Valida se datas correspondem com suas regras
+        recorrencia.validarDatas();
+
         // Define consulta SQL (Se trata de uma consulta pois possui Returning)
         String sql = """
                 INSERT INTO recorrencia (
@@ -23,10 +26,12 @@ public class RecorrenciaRepository {
                     tipo_recorrencia,
                     intervalo,
                     data_inicio,
+                    data_execucao,                     
                     dias_semana,
                     regra_calendario
+                                         
                 )
-                 VALUES (?, ?, ?, ?, ?, ?)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """;
 
@@ -49,12 +54,22 @@ public class RecorrenciaRepository {
                 comando.setNull(4, Types.DATE);
             }
 
+            // Se data de execucao for diferente de null
+            if (recorrencia.getDataExecucao() != null) {
+                comando.setDate(5, java.sql.Date.valueOf(recorrencia.getDataExecucao()));
+            // Se não
+            } else {
+
+                comando.setNull(5, Types.DATE);
+            }
             // Junta todos elementos em uma unica variavel, formata e separa dados por virgula
             String dias = recorrencia.getDiasSemana().stream().map(DayOfWeek::name).collect(java.util.stream.Collectors.joining(","));
-            comando.setString(5, dias);
+            comando.setString(6, dias);
 
             // Pega regra calendario confere se é diferente de null e define qual dado vai entrar
-            comando.setString(6, recorrencia.getRegraCalendario() != null ? recorrencia.getRegraCalendario().name() : null);
+            comando.setString(7, recorrencia.getRegraCalendario() != null ? recorrencia.getRegraCalendario().name() : null);
+
+
 
             // Executa consulta u guarda Returnin da consulta (id da recorrencia)
             try (ResultSet resultado = comando.executeQuery()) {
@@ -186,6 +201,14 @@ public class RecorrenciaRepository {
                     if (dataInicio != null) {
                         // Converte valor (Date -> toLocalDate)
                         recorrencia.setDataInicio(dataInicio.toLocalDate());
+                    }
+
+                    java.sql.Date dataExecucao = resultado.getDate("data_execucao");
+
+                    // Se data execucao diferente de NULL
+                    if (dataExecucao != null) {
+                        // Converte valor (Date -> toLocalDate)
+                        recorrencia.setDataExecucao(dataExecucao.toLocalDate());
                     }
 
                     String dias = resultado.getString("dias_semana");
@@ -332,12 +355,16 @@ public class RecorrenciaRepository {
 
     public void atualizar(Connection conexao, Recorrencia recorrencia, int tarefaId) throws SQLException {
 
+        // Valida se datas correspondem com suas regras
+        recorrencia.validarDatas();
+
         // Define comando SQL
         String sql = """
                 UPDATE recorrencia SET
                     tipo_recorrencia = ?,
                     intervalo = ?,
                     data_inicio = ?,
+                    data_execucao = ?,
                     dias_semana = ?,
                     regra_calendario = ?
                     WHERE tarefa_id = ?
@@ -359,14 +386,25 @@ public class RecorrenciaRepository {
                 // Insere NULL
                 comando.setNull(3, Types.DATE);
             }
+
+            // Se data execucao diferente de NULL
+            if (recorrencia.getDataExecucao() != null) {
+                // Converte pra Date
+                comando.setDate(4, java.sql.Date.valueOf(recorrencia.getDataExecucao()));
+            // Se não
+            } else {
+                // Insere NULL
+                comando.setNull(4, Types.DATE);
+            }
+
             // Converte os Enums em String e reúne todos em uma única String separados por vírgulas
             String dias = recorrencia.getDiasSemana().stream().map(DayOfWeek::name).collect(java.util.stream.Collectors.joining(","));
 
-            comando.setString(4, dias);
+            comando.setString(5, dias);
 
             // Se regra calendario for diferente de NULL insere ragra calendario formatado, se não retorna NULL
-            comando.setString(5, recorrencia.getRegraCalendario() != null ? recorrencia.getRegraCalendario().name() : null);
-            comando.setInt(6, tarefaId);
+            comando.setString(6, recorrencia.getRegraCalendario() != null ? recorrencia.getRegraCalendario().name() : null);
+            comando.setInt(7, tarefaId);
 
             // Executa comando SQL e retorna quantia de linhas afetadas
             int linhasAfetadas = comando.executeUpdate();
@@ -552,4 +590,5 @@ public class RecorrenciaRepository {
             comando.executeBatch();
         }
     }
+
 }

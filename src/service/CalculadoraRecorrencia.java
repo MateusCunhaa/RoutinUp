@@ -13,15 +13,24 @@ public class CalculadoraRecorrencia {
 
     public boolean aconteceEm(Recorrencia recorrencia, LocalDate data) { // data = data atual
         // Se algum atributo for NULL
-        if (recorrencia == null || data == null || recorrencia.getDataInicio() == null) {
+        if (recorrencia == null || data == null || recorrencia.getTipoRecorrencia() == null) {
             // Retorna false
             return false;
         }
+        // Se tipo recorrencia for nunca
+        if (recorrencia.getTipoRecorrencia() == TipoRecorrencia.NUNCA) {
+            // Pega data de execução do objeto
+            LocalDate dataExecucao = recorrencia.getDataExecucao();
+            // retorna data execucao se for diferente de NULL, data inicio for NULL e data de execucao ser igual data analisada (hoje/ data atual)
+            return dataExecucao != null && recorrencia.getDataInicio() == null && data.equals(dataExecucao);
+        }
+
         // Pega data de inicio
         LocalDate inicio = recorrencia.getDataInicio();
 
-        // Se a for antes deinicio
-        if (data.isBefore(inicio)) {
+        // Se data inicio for NULL ou data de execução diferente de NULL ou dps de data (hoje/data atual)
+        if (inicio == null || recorrencia.getDataExecucao() != null || data.isBefore(inicio)) {
+
             // Retorna false
             return false;
         }
@@ -30,7 +39,7 @@ public class CalculadoraRecorrencia {
 
     }
 
-    private boolean correspondeAoPadrao(Recorrencia recorrencia, LocalDate data) {
+    private boolean correspondeAoPadrao(Recorrencia recorrencia, LocalDate data) { // data = data atual
         // Pega data de inicio
         LocalDate inicio = recorrencia.getDataInicio();
         // Pega intervalo (Quanto em quanto tempo)
@@ -40,12 +49,6 @@ public class CalculadoraRecorrencia {
         if (recorrencia.getTipoRecorrencia() == null) {
             // Retorna falso
             return false;
-        }
-
-        // Se tipo de recorrencia for nunca
-        if (recorrencia.getTipoRecorrencia() == TipoRecorrencia.NUNCA) {
-            // Retorna data de inicio
-            return data.equals(inicio);
         }
 
         // Se intervalo menor ou igual a 0
@@ -82,10 +85,9 @@ public class CalculadoraRecorrencia {
 
                 // Se dias da semana vazio ou NULL
                 if (recorrencia.getDiasSemana() == null || recorrencia.getDiasSemana().isEmpty()) {
-                    // Verifica se data atual e data de inicio são o mesmo dia da semana
-                    return data.getDayOfWeek() == inicio.getDayOfWeek();
+                    // Retorna falso
+                    return false;
                 }
-
 
                 // Pega dias escolhidos e checa o dia atual (Ver se é o dia escolhido)
                 return recorrencia.getDiasSemana().contains(data.getDayOfWeek());
@@ -115,6 +117,13 @@ public class CalculadoraRecorrencia {
                     // Retorna falso
                     return false;
                 }
+
+                // Se Datas anuais estiver NULL ou vazia
+                if (recorrencia.getDatasAnuais() == null || recorrencia.getDatasAnuais().isEmpty()) {
+                    // Retorna falso
+                    return false;
+                }
+
                 // Pega lista de datas do objeto, verifica se pelo menos um elemento possui o mesmo mês e dia da data consultada (hoje)
                 return recorrencia.getDatasAnuais().stream().anyMatch(dataAnual -> dataAnual.getMes() == data.getMonthValue() && dataAnual.getDia() == data.getDayOfMonth());
 
@@ -130,6 +139,12 @@ public class CalculadoraRecorrencia {
 
         // Se regra calendario busca dia do mes (ex: 15)
         if (recorrencia.getRegraCalendario() == Recorrencia.RegraCalendario.DIA_DO_MES) {
+
+            // Se lista dias do mes estiver Null ou vazia
+            if (recorrencia.getDiasDoMes() == null || recorrencia.getDiasDoMes().isEmpty()) {
+                // Retorna falso
+                return false;
+            }
 
             // Retorna a verificação se pelo menos um elemento da lista diasDoMes atende a uma determinada condição.
             return recorrencia.getDiasDoMes().stream().anyMatch(dia -> {
@@ -148,6 +163,12 @@ public class CalculadoraRecorrencia {
 
         // Se o dia do mes estiver NULL
         if (recorrencia.getRegraCalendario() == Recorrencia.RegraCalendario.DIA_DA_SEMANA) {
+
+            // Se lista semnas do mes for null ou vazia
+            if (recorrencia.getSemanasMes() == null || recorrencia.getSemanasMes().isEmpty()) {
+                // Retorna falso
+                return false;
+            }
 
             // Retorna a verificação se pelo menos um elemento da lista SemanaMes atende a uma determinada condição.
             return recorrencia.getSemanasMes().stream().anyMatch(semana -> {

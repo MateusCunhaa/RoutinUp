@@ -9,7 +9,6 @@ public class Tarefa {
 
     // Variaveis (Atributos)
     private ArrayList<Etapa> etapas; // lista etapas
-    private ArrayList<String> diasSemana;
     private Categoria categoria;
     private String nome;
     private String descricao;
@@ -18,7 +17,6 @@ public class Tarefa {
     private double prioridade;
     private double porcentagem;
     private boolean concluida;
-    private boolean repeticao;
     private boolean bonusHabitoRecebido;
     private LocalDate dataConclusao;
     private int sequencia;
@@ -40,8 +38,6 @@ public class Tarefa {
         this.concluida = false;
         this.categoria = categoria;
         this.etapas = new ArrayList<>();
-        this.repeticao = false;
-        this.diasSemana = new ArrayList<>();
         this.dataConclusao = null;
         this.sequencia = 0;
         this.bonusHabitoRecebido = false;
@@ -139,17 +135,6 @@ public class Tarefa {
         this.xpRecebido = xpRecebido;
     }
 
-
-    public boolean isRepeticao(){
-
-        return repeticao;
-    }
-    public  void setRepeticao(boolean repeticao){
-
-        this.repeticao = repeticao;
-    }
-
-
     public Categoria getCategoria(){
 
         return categoria;
@@ -157,16 +142,6 @@ public class Tarefa {
     public void setCategoria(Categoria categoria){
 
         this.categoria = categoria;
-    }
-
-
-    public ArrayList<String> getDiasSemana(){
-
-        return diasSemana;
-    }
-    public void setDiasSemana(ArrayList<String> diasSemana){
-
-        this.diasSemana = diasSemana;
     }
 
     public ArrayList<Etapa> getEtapas() {

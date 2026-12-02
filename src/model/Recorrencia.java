@@ -157,6 +157,7 @@ public class Recorrencia {
     private List<DiaMes> diasDoMes; // Dia do mes (19, 23, etc)
     private List<SemanaMes> semanasMes; // Combinações de posição semana e dia da semana (segunda da terceira semana)
     private List<DataAnual> datasAnuais;
+    private LocalDate dataExecucao;
 
     // Construtor
     public Recorrencia() {
@@ -169,6 +170,7 @@ public class Recorrencia {
         this.diasDoMes = new ArrayList<>();
         this.semanasMes = new ArrayList<>();
         this.datasAnuais = new ArrayList<>();
+        this.dataExecucao = null;
     }
 
     // GETs e SETs
@@ -234,6 +236,55 @@ public class Recorrencia {
 
     public void setDatasAnuais(List<DataAnual> datasAnuais) {
         this.datasAnuais = datasAnuais;
+    }
+
+    public LocalDate getDataExecucao() {
+
+        return dataExecucao;
+    }
+
+    public void setDataExecucao (LocalDate dataExecucao) {
+
+        this.dataExecucao = dataExecucao;
+    }
+
+    // Metodos
+
+    public void validarDatas() {
+        // Se tipo recorrencia igual a NULL
+        if (tipoRecorrencia == null){
+            // Comunica excessao
+            throw new IllegalArgumentException("O tipo de recorrência não foi informado.");
+        }
+        // Se tipo recorrencia igual a nunca
+        if (tipoRecorrencia == TipoRecorrencia.NUNCA) {
+            // Se data de execucao for NULL
+            if (dataExecucao == null) {
+                // Comunica excessao
+                throw new IllegalArgumentException("Tarefas NUNCA precisam de uma data de execução.");
+            }
+        // Se não
+        } else {
+            // Se tipo recorrencia for semanal
+            if (tipoRecorrencia == TipoRecorrencia.SEMANAL) {
+                // Se lista dias semana for NULL ou estiver vazia
+                if (diasSemana == null || diasSemana.isEmpty()) {
+
+                    throw new IllegalArgumentException("Selecione pelo menos um dia da semana.");
+                }
+            }
+
+            // Se data inicio igual a NULL
+            if (dataInicio == null) {
+                // Comunica excessao
+                throw new IllegalArgumentException("Recorrências precisam de uma data de início.");
+            }
+            // Se data execucao for diferente de NULL
+            if (dataExecucao != null) {
+
+                throw new IllegalArgumentException("Recorrências não devem possuir data de execução.");
+            }
+        }
     }
 
 

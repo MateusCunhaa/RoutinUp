@@ -84,7 +84,6 @@ CREATE TABLE tarefa
         CHECK (sequencia >= 0),
 
     data_conclusao        DATE,
-    data_execucao         DATE,
 
     bonus_habito_recebido BOOLEAN          NOT NULL DEFAULT FALSE,
     xp_recebido           BOOLEAN          NOT NULL DEFAULT FALSE,
@@ -129,6 +128,7 @@ CREATE TABLE recorrencia
         -- Restrição verificar se valor atente as condições
         CHECK ( intervalo >= 1 ),
     data_inicio      DATE,
+    data_execucao         DATE,
     dias_semana      TEXT        NOT NULL DEFAULT '',
     regra_calendario VARCHAR(20)
         -- Restrição verificar se valor atente as condições
@@ -136,6 +136,28 @@ CREATE TABLE recorrencia
                                      'DIA_DO_MES',
                                      'DIA_DA_SEMANA'
             )),
+
+    -- Define regra dos dados
+    CONSTRAINT ck_recorrencia_datas_compativeis
+        -- Checa regras de negocio
+        CHECK (
+            (
+                tipo_recorrencia = 'NUNCA'
+                    AND data_execucao IS NOT NULL
+                    AND data_inicio IS NULL
+                )
+                OR
+            (
+                tipo_recorrencia IN (
+                                     'DIARIA',
+                                     'SEMANAL',
+                                     'MENSAL',
+                                     'ANUAL'
+                    )
+                    AND data_execucao IS NULL
+                    AND data_inicio IS NOT NULL
+                )
+            ),
 
     -- Define regra dos dados
     CONSTRAINT fk_recorrencia_tarefa

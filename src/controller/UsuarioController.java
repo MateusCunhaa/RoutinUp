@@ -16,16 +16,14 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonObject;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 
 import java.util.ArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import model.Recorrencia;
-import model.Tarefa;
-import model.Etapa;
-import model.Categoria;
+import model.*;
 
 import repository.TarefaRepository;
 import repository.CategoriaRepository;
@@ -431,22 +429,35 @@ public class UsuarioController {
                     .append("\"duracao\":").append(tarefa.getDuracao()).append(",")
                     .append("\"prioridade\":").append(tarefa.getPrioridade()).append(",")
                     .append("\"porcentagem\":").append(tarefa.getPorcentagem()).append(",")
-                    .append("\"concluida\":").append(tarefa.isConcluida()).append(",")
-                    .append("\"repeticao\":").append(tarefa.isRepeticao()).append(",");
+                    .append("\"concluida\":").append(tarefa.isConcluida()).append(",");
+
+                    // Confere se recorrencia da tarefa é diferente de NULL, que seu tipo recorrencia é diferente de NULL e NUNCA
+                    boolean repeticao = tarefa.getRecorrencia() != null && tarefa.getRecorrencia().getTipoRecorrencia() != null
+                            && tarefa.getRecorrencia().getTipoRecorrencia() != TipoRecorrencia.NUNCA;
+
+                    json.append("\"repeticao\":").append(repeticao).append(",");
 
 
             json.append("\"diasSemana\":[");
 
-            // Enquanto tamanho da lista for maior que "d"
-            for (int d = 0; d < tarefa.getDiasSemana().size(); d++) {
+            // Se recorrencia da tarefa e a lista dias da semana for diferente de NULL
+            if (tarefa.getRecorrencia() != null && tarefa.getRecorrencia().getDiasSemana() != null) {
+                // Insere true
+                boolean primeiroDia = true;
 
-                // Se "d" for maior que 0
-                if (d > 0) {
+                // Pra cada dia da lista dias semana
+                for (DayOfWeek dia : tarefa.getRecorrencia().getDiasSemana()) {
 
-                    json.append(",");
+                    // Se não primeiro dia
+                    if (!primeiroDia) {
+
+                        json.append(", ");
+                    }
+
+                    json.append(textoJson(dia.name()));
+
+                    primeiroDia = false;
                 }
-                // Adiciona todos os dias que tarefa possui ao JSON
-                json.append(textoJson(tarefa.getDiasSemana().get(d)));
             }
 
             json.append("],");
