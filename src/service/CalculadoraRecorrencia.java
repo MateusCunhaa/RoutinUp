@@ -124,8 +124,9 @@ public class CalculadoraRecorrencia {
                     return false;
                 }
 
-                // Pega lista de datas do objeto, verifica se pelo menos um elemento possui o mesmo mês e dia da data consultada (hoje)
-                return recorrencia.getDatasAnuais().stream().anyMatch(dataAnual -> dataAnual.getMes() == data.getMonthValue() && dataAnual.getDia() == data.getDayOfMonth());
+                // Pega lista de datas do objeto, verifica se é diferente de NULL e se pelo menos um elemento possui o mesmo mês e dia da data consultada (hoje)
+                return recorrencia.getDatasAnuais().stream().anyMatch(dataAnual -> dataAnual != null
+                        && dataAnual.getMes() == data.getMonthValue() && dataAnual.getDia() == data.getDayOfMonth());
 
             // Caso padrão
             default:
@@ -148,6 +149,12 @@ public class CalculadoraRecorrencia {
 
             // Retorna a verificação se pelo menos um elemento da lista diasDoMes atende a uma determinada condição.
             return recorrencia.getDiasDoMes().stream().anyMatch(dia -> {
+
+                // Se dia for NULL
+                if (dia == null){
+
+                    return false;
+                }
 
                 // Se for ultimo dia do mes
                 if (dia.isUltimoDia()) {
@@ -172,6 +179,19 @@ public class CalculadoraRecorrencia {
 
             // Retorna a verificação se pelo menos um elemento da lista SemanaMes atende a uma determinada condição.
             return recorrencia.getSemanasMes().stream().anyMatch(semana -> {
+
+                // Se samana igual a NULL
+                if (semana == null){
+                    // Retorna falso
+                    return false;
+                }
+
+                // Se dias ou posicao da semana for NULL
+                if (semana.getDiaSemana() == null || semana.getPosicaoMes() == null){
+                    // Retorna falso
+                    return false;
+                }
+
                 // Se dia da semana for diferente de dia atual
                 if (data.getDayOfWeek() != semana.getDiaSemana()) {
                     // Retorna falso

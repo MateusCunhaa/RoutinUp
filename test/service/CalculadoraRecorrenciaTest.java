@@ -8,7 +8,6 @@ import java.time.LocalDate;
 
 import model.Recorrencia;
 import model.TipoRecorrencia;
-import org.junit.platform.engine.TestEngine;
 
 public class CalculadoraRecorrenciaTest {
 
@@ -20,24 +19,27 @@ public class CalculadoraRecorrenciaTest {
         Recorrencia recorrencia = new Recorrencia();
         // Insere tipo de ocorrencia
         recorrencia.setTipoRecorrencia(TipoRecorrencia.NUNCA);
-
         // Define data inicio
         LocalDate execucao = LocalDate.of(2026, 12, 10);
-
-        // Insere data no objeto
+        // Insere data de execucao no objeto
         recorrencia.setDataExecucao(execucao);
         // Cria objeto
         CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
 
-        // Verifica se o metodo retorna true (Quando a data consultada (hoje) é exatamente a data de início (acontece hoje))
+        // Verifica se retorn Null para data de inicio
+        assertNull(recorrencia.getDataInicio());
+
+        // Verifica se o metodo retorna true (Quando a data consultada (hoje) é exatamente a data de execucao (acontece hoje))
         assertTrue(calculadora.aconteceEm(recorrencia, execucao));
         // Verifica se o metodo retorna false pro dia seguinte (Não contece no dia seguinte)
         assertFalse(calculadora.aconteceEm(recorrencia, execucao.plusDays(1)));
+        // Verifica se roda 1 dias antes da data de execucao
+        assertFalse(calculadora.aconteceEm(recorrencia, execucao.minusDays(1)));
 
     }
 
     @Test
-    void deveRetornarFalseQuandoNuncaPossuiDataInicio(){
+    void deveRetornarFalseQuandoNuncaPossuiDataInicioPreenchida(){
 
         // Cria objeto
         Recorrencia recorrencia = new Recorrencia();
@@ -348,6 +350,7 @@ public class CalculadoraRecorrenciaTest {
         recorrencia.getDatasAnuais().add(new Recorrencia.DataAnual(5, 3));
         // Cria objeto
         CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
+
         // Verifica se no mes 5 e dia 3
         assertTrue(calculadora.aconteceEm(recorrencia, LocalDate.of(2026, 5, 3)));
         // Verifica se no mes 5 e dia 4
@@ -537,6 +540,7 @@ public class CalculadoraRecorrenciaTest {
         // Cria objeto
         CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
 
+        // Verifica se roda com datas vazias
         assertFalse(calculadora.aconteceEm(recorrencia, LocalDate.of(2026, 5, 3)));
     }
 
@@ -558,7 +562,7 @@ public class CalculadoraRecorrenciaTest {
         // Cria objeto
         CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
 
-        // Varifica se roda mesmo quando não existem dias selecionados
+        // Verifica se roda mesmo quando não existem dias selecionados
         assertFalse(calculadora.aconteceEm(recorrencia, LocalDate.of(2026, 5, 3)));
     }
 
@@ -626,8 +630,214 @@ public class CalculadoraRecorrenciaTest {
         // Cria objeto
         CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
 
-        // Verifica se roda mesmo com dias do mesmo sendo NULL
+        // Verifica se roda mesmo com dias do mes sendo NULL
         assertFalse(calculadora.aconteceEm(recorrencia, LocalDate.of(2026, 5, 15)));
     }
+
+    @Test
+    void deveRetornarFalseQuandoListasSemanasMesEhNula() {
+
+        // Cria objeto
+        Recorrencia recorrencia = new Recorrencia();
+        // Insere tipo de recorrencia
+        recorrencia.setTipoRecorrencia(TipoRecorrencia.MENSAL);
+        // Insere intervalo da recorrencia
+        recorrencia.setIntervalo(1);
+        // Insere data inicio na variavel
+        LocalDate dataInicio = LocalDate.of(2026, 1, 1);
+        // Insere data inicio no objeto
+        recorrencia.setDataInicio(dataInicio);
+        // insere regra calendario na recorrencia
+        recorrencia.setRegraCalendario(Recorrencia.RegraCalendario.DIA_DA_SEMANA);
+        // Insere dia e posicao da semana na recorrencia
+        recorrencia.setSemanasMes(null);
+        // Cria objeto
+        CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
+
+        // Verifica se roda mesmo dia e posicao da semana sendo NULL
+        assertFalse(calculadora.aconteceEm(recorrencia, LocalDate.of(2026, 1, 19)));
+    }
+
+    @Test
+    void deveRetornarFalseQuandoRegraCalendarioEhNula() {
+
+        // Cria objeto
+        Recorrencia recorrencia = new Recorrencia();
+        // Insere tipo de recorrencia
+        recorrencia.setTipoRecorrencia(TipoRecorrencia.MENSAL);
+        // Insere intervalo da recorrencia
+        recorrencia.setIntervalo(1);
+        // Insere data de inicio na variavel
+        LocalDate dataInicio = LocalDate.of(2026, 1, 1);
+        // Insere data inicio no objeto
+        recorrencia.setDataInicio(dataInicio);
+        // Insere regra calendario na recorrencia
+        recorrencia.setRegraCalendario(null);
+        // Cria objeto
+        CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
+
+        // Verifica se roda mesmo com regra calendario igual a NULL
+        assertFalse(calculadora.aconteceEm(recorrencia, LocalDate.of(2026, 5, 15)));
+    }
+
+    @Test
+    void deveIgnorarElementoNuloNaListaDeDatasAnuais() {
+
+        // Cria objeto
+        Recorrencia recorrencia = new Recorrencia();
+        // Insere tipo recorrencia
+        recorrencia.setTipoRecorrencia(TipoRecorrencia.ANUAL);
+        // Insere intervalo na recorrencia
+        recorrencia.setIntervalo(1);
+        // Insere data inicio na variavel
+        LocalDate dataInicio = LocalDate.of(2026, 1, 1);
+        // Insere data inicio no objetp
+        recorrencia.setDataInicio(dataInicio);
+        // Insere mes e dia na recorrencia
+        recorrencia.getDatasAnuais().add(null);
+        recorrencia.getDatasAnuais().add(new Recorrencia.DataAnual(5, 3));
+        // Cria objeto
+        CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
+
+        // Verifica se roda mesmo inserindo NULL a mes e dia antes de inserir valor correto
+        assertTrue(calculadora.aconteceEm(recorrencia, LocalDate.of(2026, 5, 3)));
+    }
+
+    @Test
+    void deveIgnorarElementoNuloNaListaDeDiasDoMes(){
+
+        // Cria objeto
+        Recorrencia recorrencia = new Recorrencia();
+        // Insere tipo de recorrencia
+        recorrencia.setTipoRecorrencia(TipoRecorrencia.MENSAL);
+        // Insere intervalo da recorrencia
+        recorrencia.setIntervalo(1);
+        // Insere data de inicio na variavel
+        LocalDate dataInicio = LocalDate.of(2026, 1, 1);
+        // Insere data de inicio no objeto
+        recorrencia.setDataInicio(dataInicio);
+        // Insere regra calendario na recorrencia
+        recorrencia.setRegraCalendario(Recorrencia.RegraCalendario.DIA_DO_MES);
+        // Insere
+        recorrencia.getDiasDoMes().add(null);
+        recorrencia.getDiasDoMes().add(new Recorrencia.DiaMes(15, false));
+        // Cria objeto
+        CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
+
+        // Verifica se roda mesmo inserindo NULL a dia antes de inserir valor correto
+        assertTrue(calculadora.aconteceEm(recorrencia, LocalDate.of(2026, 5, 15)));
+    }
+
+    @Test
+    void deveIgnorarElementoNuloNaListaDeSemanasMes() {
+
+        // Cria objeto
+        Recorrencia recorrencia = new Recorrencia();
+        // Insere tipo de recorrencia
+        recorrencia.setTipoRecorrencia(TipoRecorrencia.MENSAL);
+        // Insere intervalo a recorrencia
+        recorrencia.setIntervalo(1);
+        // Insere data inicio na variavel
+        LocalDate dataInicio = LocalDate.of(2026, 1, 1);
+        // Insere data inicio no objeto
+        recorrencia.setDataInicio(dataInicio);
+        // Insere regra calendario na recorrencia
+        recorrencia.setRegraCalendario(Recorrencia.RegraCalendario.DIA_DA_SEMANA);
+        // Insere posicao (Primeira, Teceira, Ultima) e dia (Segunda, Sexta) da semana a recorrencia
+        recorrencia.getSemanasMes().add(null);
+        recorrencia.getSemanasMes().add(new Recorrencia.SemanaMes(Recorrencia.PosicaoMes.TERCEIRA, DayOfWeek.MONDAY));
+        // Cria objeto
+        CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
+
+        // Verifica se roda mesmo inserindo NULL em posicao e dia da semana, antes de colocar os valores corretamente
+        assertTrue(calculadora.aconteceEm(recorrencia, LocalDate.of(2027, 1, 18)));
+    }
+
+    @Test
+    void deveRetornarFalseQuandoDiaSemanaEhNulo() {
+
+        // Cria objeto
+        Recorrencia recorrencia = new Recorrencia();
+        // Insere tipo de recorrencia
+        recorrencia.setTipoRecorrencia(TipoRecorrencia.MENSAL);
+        // Insere intervalo da recorrencia
+        recorrencia.setIntervalo(1);
+        // Insere data inicio na variavel
+        LocalDate dataInicio = LocalDate.of(2026, 1, 1);
+        // Insere data inicio no objeto
+        recorrencia.setDataInicio(dataInicio);
+        // Insere regra calendario na recorrencia
+        recorrencia.setRegraCalendario(Recorrencia.RegraCalendario.DIA_DA_SEMANA);
+        // Insere posicao e dias da semana na recorrencia
+        recorrencia.getSemanasMes().add(new Recorrencia.SemanaMes(Recorrencia.PosicaoMes.TERCEIRA,null));
+        // Cria objeto
+        CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
+
+        // Verifica se roda mesmo com dia semana sendo NULL
+        assertFalse(calculadora.aconteceEm(recorrencia, LocalDate.of(2027, 1, 18)));
+    }
+
+    @Test
+    void deveRetornarFalseQuandoDiasSemanaEstiverVazio() {
+
+        // Cria objeto
+        Recorrencia recorrencia = new Recorrencia();
+        // Inserre tipo de rocrrencia
+        recorrencia.setTipoRecorrencia(TipoRecorrencia.SEMANAL);
+        // Insere o intervalo
+        recorrencia.setIntervalo(1);
+        // Insere data inicio na variavel
+        LocalDate dataInicio = LocalDate.of(2026, 12, 7);
+        // Insere data inicio no objeto
+        recorrencia.setDataInicio(dataInicio);
+        // Cria objeto
+        CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
+
+        // Verifica se roda na data de inicio mesmo dias da semana vazio
+        assertFalse(calculadora.aconteceEm(recorrencia, dataInicio));
+        // Verifica se roda um mes apos data de inicio mesmo dias da semana vazio
+        assertFalse(calculadora.aconteceEm(recorrencia, dataInicio.plusWeeks(1)));
+    }
+
+    @Test
+    void deveRetornarFalseQuandoDiasSemanaEhNulo() {
+
+        // Cria objeto
+        Recorrencia recorrencia = new Recorrencia();
+        // Insere tipo da recorrencia
+        recorrencia.setTipoRecorrencia(TipoRecorrencia.SEMANAL);
+        // Insere intervalo da recorrencia
+        recorrencia.setIntervalo(1);
+        // Insere data inicio no atributo
+        LocalDate dataInicio = LocalDate.of(2026, 12, 7);
+        // Insere data inicio no objeto
+        recorrencia.setDataInicio(dataInicio);
+        // Insere dias semana na recorrencia
+        recorrencia.setDiasSemana(null);
+        // Cria objeto
+        CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
+
+        // Verifica se roda mesmo dias da semana sendo NULL
+        assertFalse(calculadora.aconteceEm(recorrencia, dataInicio));
+    }
+
+    @Test
+    void deveRetornarFalseQuandoDataExecucaoEhNula() {
+
+        // Cria objeto
+        Recorrencia recorrencia = new Recorrencia();
+        // Insere tipo recorrencia
+        recorrencia.setTipoRecorrencia(TipoRecorrencia.NUNCA);
+        // Insere data de execucao na recorrencia
+        recorrencia.setDataExecucao(null);
+        // Cria objeto
+        CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
+
+        // Verifica se data de execucao permanece NULL
+        assertNull(recorrencia.getDataExecucao());
+        // Verifica se roda mesmo com data de execucao igual a NULL
+        assertFalse(calculadora.aconteceEm(recorrencia, LocalDate.of(2026, 12, 10)));
+    }
+
 
 }
