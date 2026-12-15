@@ -347,7 +347,7 @@ public class CalculadoraRecorrenciaTest {
         // Insere data inicio no objeto
         recorrencia.setDataInicio(dataInicio);
         // Insere o mes (11, 5, 1) e o dia (31, 21, 10) na recorrencia
-        recorrencia.getDatasAnuais().add(new Recorrencia.DataAnual(5, 3));
+        recorrencia.getDatasAnuais().add(new Recorrencia.DataAnual(5, 3, false));
         // Cria objeto
         CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
 
@@ -375,7 +375,7 @@ public class CalculadoraRecorrenciaTest {
         // Insere data inicio no objeto
         recorrencia.setDataInicio(dataInicio);
         // Insere mes (10, 2, 5) e dia (31, 10) na recorrencia
-        recorrencia.getDatasAnuais().add(new Recorrencia.DataAnual(5,3));
+        recorrencia.getDatasAnuais().add(new Recorrencia.DataAnual(5,3, false));
         // Cria objeto
         CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
 
@@ -405,7 +405,7 @@ public class CalculadoraRecorrenciaTest {
         // Insere data de inicio no objeto
         recorrencia.setDataInicio(dataInicio);
         // Insere mes (1, 10, 5) e dia (31, 10) na recorrencia
-        recorrencia.getDatasAnuais().add(new Recorrencia.DataAnual(2, 29));
+        recorrencia.getDatasAnuais().add(new Recorrencia.DataAnual(2, 29, false));
         // Cria objeto
         CalculadoraRecorrencia calculadore = new CalculadoraRecorrencia();
 
@@ -695,7 +695,7 @@ public class CalculadoraRecorrenciaTest {
         recorrencia.setDataInicio(dataInicio);
         // Insere mes e dia na recorrencia
         recorrencia.getDatasAnuais().add(null);
-        recorrencia.getDatasAnuais().add(new Recorrencia.DataAnual(5, 3));
+        recorrencia.getDatasAnuais().add(new Recorrencia.DataAnual(5, 3, false));
         // Cria objeto
         CalculadoraRecorrencia calculadora = new CalculadoraRecorrencia();
 

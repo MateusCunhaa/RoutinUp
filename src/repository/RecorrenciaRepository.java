@@ -345,9 +345,10 @@ public class RecorrenciaRepository {
                     // Pega elementos do resultado (ResultSet)
                     int mes = resultado.getInt("mes");
                     int dia = resultado.getInt("dia");
+                    boolean ultimoDia = resultado.getBoolean("ultimo_dia");
 
                     // cria objeto e adiciona ele a recorrencia
-                    recorrencia.getDatasAnuais().add(new Recorrencia.DataAnual(mes, dia));
+                    recorrencia.getDatasAnuais().add(new Recorrencia.DataAnual(mes, dia, ultimoDia));
                 }
             }
         }
@@ -429,25 +430,7 @@ public class RecorrenciaRepository {
     }
 
     private void excluirEscolhas(Connection conexao, int tarefaId) throws SQLException {
-
         // Define comando SQL
-        String sql = """
-                DELETE FROM recorrencia_dias_mes
-                WHERE recorrencia_id = (
-                    SELECT id FROM recorrencia WHERE tarefa_id = ?
-                );
-                
-                DELETE FROM recorrencia_semanas_mes
-                WHERE recorrencia_id = (
-                    SELECT id FROM recorrencia WHERE tarefa_id = ?
-                );
-                
-                DELETE FROM recorrencia_datas_anuais
-                WHERE recorrencia_id = (
-                    SELECT id FROM recorrencia WHERE  tarefa_id = ?
-                )            
-                """;
-
         String[] comandos = {
                 """
             DELETE FROM recorrencia_dias_mes

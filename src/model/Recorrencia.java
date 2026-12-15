@@ -119,12 +119,14 @@ public class Recorrencia {
         // Atributos
         private int mes;
         private int dia;
+        private boolean ultimoDia;
 
         // Construtor
-        public DataAnual(int mes, int dia) {
+        public DataAnual(int mes, int dia, boolean ultimoDia) {
 
             this.mes = mes;
             this.dia = dia;
+            this.ultimoDia = ultimoDia;
         }
         // Gets e Sets
         public int getMes() {
@@ -145,6 +147,16 @@ public class Recorrencia {
         public void setDia(int dia) {
 
             this.dia = dia;
+        }
+
+        public boolean getUltimodia() {
+
+            return ultimoDia;
+        }
+
+        public void setUltimoDia(boolean ultimoDia) {
+
+            this.ultimoDia = ultimoDia;
         }
     }
 

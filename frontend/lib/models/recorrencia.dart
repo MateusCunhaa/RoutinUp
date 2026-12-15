@@ -10,7 +10,7 @@ class Recorrencia {
   final int intervalo;
 
   // Data de início
-  final DateTime dataInicio;
+  final DateTime dataInicio; // Atualmente é obrigatoria (mas NUNCA não usa ela)
 
   // Dias da semana selecionados
   final List<String> diasSemana;
@@ -52,13 +52,13 @@ class Recorrencia {
 
 
   // Converte objeto Recorrencia em JSON
-  Map<String, dynamic> toJson() {
+  Map<String, dynamic> toJson() { // toJson = Envia dados
 
     return {
 
       'tipoRecorrencia': tipoRecorrencia,
       'intervalo': intervalo,
-      'dataInicio': dataInicio.toIso8601String().split('T').first,
+      'dataInicio': dataInicio.toIso8601String().split('T').first, // Sempre envia
       'diasSemana': diasSemana,
       'regraCalendario': regraCalendario,
       'diaDoMes': diaDoMes,
@@ -73,7 +73,7 @@ class Recorrencia {
   // Metodo
 
   // Converte JSON recebido do Java em objeto Recorrencia
-  factory Recorrencia.fromJson(Map<String, dynamic> json) {
+  factory Recorrencia.fromJson(Map<String, dynamic> json) { // fromJson = Recupera os dados
 
     return Recorrencia(
 
@@ -81,9 +81,7 @@ class Recorrencia {
 
       intervalo: (json['intervalo'] as num?)?.toInt() ?? 1,
 
-      dataInicio: DateTime.parse(
-        json['dataInicio'],
-      ),
+      dataInicio: DateTime.parse(json['dataInicio'],), // Exige que data inicio esteja presente
 
       diasSemana: (json['diasSemana'] as List<dynamic>?)
           ?.map((dia) => dia.toString())

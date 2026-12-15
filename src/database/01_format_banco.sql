@@ -228,6 +228,8 @@ CREATE TABLE recorrencia_datas_anuais
     dia            INTEGER NOT NULL
         CHECK (dia BETWEEN 1 AND 31),
 
+    ultimo_dia BOOLEAN NOT NULL DEFAULT FALSE,
+
     CONSTRAINT uq_data_anual
         UNIQUE (recorrencia_id, mes, dia),
 

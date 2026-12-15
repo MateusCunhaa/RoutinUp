@@ -431,38 +431,6 @@ public class UsuarioController {
                     .append("\"porcentagem\":").append(tarefa.getPorcentagem()).append(",")
                     .append("\"concluida\":").append(tarefa.isConcluida()).append(",");
 
-                    // Confere se recorrencia da tarefa é diferente de NULL, que seu tipo recorrencia é diferente de NULL e NUNCA
-                    boolean repeticao = tarefa.getRecorrencia() != null && tarefa.getRecorrencia().getTipoRecorrencia() != null
-                            && tarefa.getRecorrencia().getTipoRecorrencia() != TipoRecorrencia.NUNCA;
-
-                    json.append("\"repeticao\":").append(repeticao).append(",");
-
-
-            json.append("\"diasSemana\":[");
-
-            // Se recorrencia da tarefa e a lista dias da semana for diferente de NULL
-            if (tarefa.getRecorrencia() != null && tarefa.getRecorrencia().getDiasSemana() != null) {
-                // Insere true
-                boolean primeiroDia = true;
-
-                // Pra cada dia da lista dias semana
-                for (DayOfWeek dia : tarefa.getRecorrencia().getDiasSemana()) {
-
-                    // Se não primeiro dia
-                    if (!primeiroDia) {
-
-                        json.append(", ");
-                    }
-
-                    json.append(textoJson(dia.name()));
-
-                    primeiroDia = false;
-                }
-            }
-
-            json.append("],");
-
-
             json.append("\"dataConclusao\":");
 
             // Se Data conclusão for null

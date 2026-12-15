@@ -17,11 +17,9 @@ class Tarefa {
   final double duracao;
   final int prioridade;
   final double porcentagem;
-  final bool repeticao;
-  final List<String> diasSemana;
 
   // Configuração de recorrência
-  final Recorrencia? recorrencia;
+  final Recorrencia? recorrencia; // tarefa pode possuir uma configuração de recorrência ou não (Toda tarefa deve possuir obrigatoriamente)
 
   // Conclusão e hábitos
   bool concluida;
@@ -55,8 +53,6 @@ class Tarefa {
     this.usuarioId = 0,
     this.duracao = 0,
     this.porcentagem = 0,
-    this.repeticao = false,
-    this.diasSemana = const [],
     this.dataConclusao,
     this.bonusHabitoRecebido = false,
     this.xpRecebido = false,
@@ -70,7 +66,7 @@ class Tarefa {
   // Metodos
 
   // Converte o JSON recebido do Java em um objeto Tarefa
-  factory Tarefa.fromJson(Map<String, dynamic> json) {
+  factory Tarefa.fromJson(Map<String, dynamic> json) { // fromJson = Recupera os dados
     final categoriaJson = json['categoria'];
 
     final String nomeCategoria =
@@ -123,8 +119,6 @@ class Tarefa {
       prioridade: prioridadeValor.round(),
       porcentagem:
       (json['porcentagem'] as num?)?.toDouble() ?? 0.0,
-      repeticao: json['repeticao'] == true,
-      diasSemana: dias,
 
       concluida: json['concluida'] == true,
       sequencia:
@@ -159,7 +153,7 @@ class Tarefa {
   }
 
   // Converte objeto Tarefa em JSON para enviar ao Java
-  Map<String, dynamic> toJson() {
+  Map<String, dynamic> toJson() { // toJson = Envia dados
 
     return {
 
