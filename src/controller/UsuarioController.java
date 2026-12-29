@@ -11,17 +11,18 @@ import java.net.InetSocketAddress;
 
 import java.nio.charset.StandardCharsets;
 
+import java.lang.reflect.Type;
+
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonObject;
+import com.google.gson.reflect.TypeToken;
 
 import java.time.DayOfWeek;
-import java.time.LocalDate;
 
 import java.util.ArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import util.JsonConfig;
 
 import model.*;
 
@@ -39,15 +40,12 @@ import service.GerenciadorTarefas;
 import service.LoginService;
 import service.SessaoService;
 
+
 public class UsuarioController {
 
     // Atributos
-    // Cria objeto Gson configurado para interpretar os tipos utilizados pelo projeto
-    private static final Gson gson = new GsonBuilder()
-            // Converte String JSON em LocalDate
-            .registerTypeAdapter(LocalDate.class,(JsonDeserializer<LocalDate>)(json, tipo, contexto) -> LocalDate.parse(json.getAsString()))
-            // finaliza as configurações e devolve um objeto Gson pronto
-            .create();
+    // Puxa objeto Gson já configurado
+    private static final Gson gson = JsonConfig.getGson();
 
     // Metodos
 
@@ -402,101 +400,20 @@ public class UsuarioController {
 
     // Metodos
 
+
     private static String serializarTarefas(ArrayList<Tarefa> tarefas) {
 
-        // Cria objeto StringBuilder (classe do Java utilizada para construir e modificar textos), conteudo inicial do objeto "["
-        StringBuilder json = new StringBuilder("[");
+        // Converte a lista de tarefas para JSON
+        return gson.toJson(tarefas);
+    }
 
-        // Enquanto tamanho da lista tarefas for maior que i
-        for (int i = 0; i < tarefas.size(); i++) {
+    private static ArrayList<Tarefa> desserializarTarefas(String json) {
 
-            // Tarefa recebera cada elemento da lista
-            Tarefa tarefa = tarefas.get(i);
+        // Define o tipo da lista que será reconstruída
+        Type tipoLista = new TypeToken<ArrayList<Tarefa>>() {}.getType();
 
-            // Se "i" for maior que 0
-            if (i > 0) {
-                // Coloca a virgula
-                json.append(",");
-            }
-
-            // Adiciona conteudo ao JSON (StringBuilder)
-            json.append("{")
-                    .append("\"id\":").append(tarefa.getId()).append(",")
-                    .append("\"usuarioId\":").append(tarefa.getUsuarioId()).append(",")
-                    .append("\"nome\":").append(textoJson(tarefa.getNome())).append(",")
-                    .append("\"descricao\":").append(textoJson(tarefa.getDescricao())).append(",")
-                    .append("\"horario\":").append(textoJson(tarefa.getHorario())).append(",")
-                    .append("\"duracao\":").append(tarefa.getDuracao()).append(",")
-                    .append("\"prioridade\":").append(tarefa.getPrioridade()).append(",")
-                    .append("\"porcentagem\":").append(tarefa.getPorcentagem()).append(",")
-                    .append("\"concluida\":").append(tarefa.isConcluida()).append(",");
-
-            json.append("\"dataConclusao\":");
-
-            // Se Data conclusão for null
-            if (tarefa.getDataConclusao() == null) {
-                json.append("null");
-            // Se não
-            } else {
-                json.append(textoJson(tarefa.getDataConclusao().toString()));
-            }
-
-            json.append(",")
-                    .append("\"sequencia\":").append(tarefa.getSequencia()).append(",")
-                    .append("\"bonusHabitoRecebido\":")
-                    .append(tarefa.isBonusHabitoRecebido()).append(",")
-                    .append("\"xpRecebido\":").append(tarefa.isXpRecebido()).append(",");
-
-            // Categoria completa
-            json.append("\"categoria\":");
-
-            // Se categoria for NULL
-            if (tarefa.getCategoria() == null) {
-
-                json.append("null");
-            // Se não
-            } else {
-
-                // Pega categoria e armazena na variavel
-                var categoria = tarefa.getCategoria();
-
-                json.append("{")
-                        .append("\"id\":").append(categoria.getId()).append(",")
-                        .append("\"nome\":").append(textoJson(categoria.getNome())).append(",")
-                        .append("\"cor\":").append(textoJson(categoria.getCor())).append(",")
-                        .append("\"usuarioId\":").append(categoria.getUsuarioId())
-                        .append("}");
-            }
-
-            // Etapas da tarefa
-            json.append(",\"etapas\":[");
-
-            // Enquanto lista de tarefas for maior que "e"
-            for (int e = 0; e < tarefa.getEtapas().size(); e++) {
-
-                // Pega todas etapas da lista
-                Etapa etapa = tarefa.getEtapas().get(e);
-
-                // Se "e" maior que 0
-                if (e > 0) {
-                    json.append(",");
-                }
-
-                json.append("{")
-                        .append("\"id\":").append(etapa.getId()).append(",")
-                        .append("\"nome\":").append(textoJson(etapa.getNome())).append(",")
-                        .append("\"peso\":").append(etapa.getPeso()).append(",")
-                        .append("\"concluida\":").append(etapa.isConcluida())
-                        .append("}");
-            }
-
-            json.append("]}");
-        }
-
-        json.append("]");
-
-        // Retorna JSON
-        return json.toString();
+        // Converte JSON em uma lista de tarefas
+        return gson.fromJson(json, tipoLista);
     }
 
     private static void criarCategoria(com.sun.net.httpserver.HttpExchange troca) throws IOException {
@@ -749,24 +666,6 @@ public class UsuarioController {
         }
         // Envia comunicacao
         enviarJson(troca, 200, "{\"mensagem\":\"Categoria excluída com sucesso\"}");
-    }
-
-    // Prepara textos para JSON sem quebrar a estrutura (formatação)
-    private static String escaparJson(String valor) {
-
-        // Se valor é null
-        if (valor == null) {
-
-            // Retorna vazio
-            return "";
-        }
-        // Retrona valor substituindo caracteres especiais por suas representações de escape
-        return valor
-                .replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t");
     }
 
     private static String extrairCampoJsonCategoria(String json, String campo) {

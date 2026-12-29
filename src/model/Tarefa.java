@@ -26,7 +26,7 @@ public class Tarefa {
     private Recorrencia recorrencia;
 
 
-    // Construtor
+    // Construtores
     public Tarefa(String nome, String descricao, String horario, double duracao, double prioridade , Categoria categoria) {
 
         this.nome = nome;
@@ -45,6 +45,22 @@ public class Tarefa {
         this.xpRecebido = false;
         this.recorrencia = new Recorrencia();
     }
+
+
+    // Construtor vazio
+    public Tarefa() {
+
+        this.etapas = new ArrayList<>();
+        this.porcentagem = 0;
+        this.concluida = false;
+        this.dataConclusao = null;
+        this.sequencia = 0;
+        this.bonusHabitoRecebido = false;
+        this.id = 0;
+        this.xpRecebido = false;
+        this.recorrencia = new Recorrencia();
+    }
+
 
 
     // Gets e Sets

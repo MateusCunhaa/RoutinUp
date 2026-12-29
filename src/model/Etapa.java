@@ -10,11 +10,16 @@ public class Etapa {
     private double peso;
     private int id;
 
-    // Construtor
+    // Construtores
     public Etapa(String nome, double peso) {
         this.nome = nome;
         this.peso = peso;
         this.concluida = false;
+    }
+
+    public Etapa(){
+
+        
     }
 
 

@@ -144,8 +144,8 @@ public class RecorrenciaRepository {
 
         String sqlAnuais = """
                 INSERT INTO recorrencia_datas_anuais
-                (recorrencia_id, mes, dia)
-                VALUES (?, ?, ?)
+                (recorrencia_id, mes, dia, ultimo_dia)
+                VALUES (?, ?, ?, ?)
                 """;
 
         // Prepara comando SQL
@@ -157,6 +157,7 @@ public class RecorrenciaRepository {
                 comando.setInt(1, recorrenciaId);
                 comando.setInt(2, data.getMes());
                 comando.setInt(3, data.getDia());
+                comando.setBoolean(4, data.isUltimoDia());
 
                 // Guarda os valores atuais dos parâmetros SQL para execução em lote
                 comando.addBatch();
@@ -326,7 +327,7 @@ public class RecorrenciaRepository {
 
         // Define consulta SQL
         String sql = """
-                SELECT mes, dia
+                SELECT mes, dia, ultimo_dia
                 FROM recorrencia_datas_anuais
                 WHERE recorrencia_id = ?
                 ORDER BY mes, dia
@@ -553,8 +554,8 @@ public class RecorrenciaRepository {
 
         String sql = """
                 INSERT INTO recorrencia_datas_anuais
-                (recorrencia_id, mes, dia)
-                VALUES (?, ?, ?)
+                (recorrencia_id, mes, dia, ultimo_dia)
+                VALUES (?, ?, ?, ?)
                 """;
 
         // Prepara comando SQL
@@ -565,6 +566,7 @@ public class RecorrenciaRepository {
                 comando.setInt(1, recorrenciaId);
                 comando.setInt(2, data.getMes());
                 comando.setInt(3, data.getDia());
+                comando.setBoolean(4, data.isUltimoDia());
 
                 // Guarda os valores atuais dos parâmetros SQL para execução em lote
                 comando.addBatch();

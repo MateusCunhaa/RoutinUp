@@ -297,7 +297,9 @@ public class TarefaRepository {
             Select
                 t.*,
                 c.nome AS categoria_nome,
-                c.cor AS categoria_cor
+                c.cor AS categoria_cor,
+                c.icone AS categoria_icone,
+                c.usuario_id AS categoria_usuario_id
             FROM tarefa t
             LEFT JOIN categoria c
             ON t.categoria_id = c.id
@@ -348,8 +350,11 @@ public class TarefaRepository {
             if (resultado.getString("categoria_nome") != null ){
 
                 // Cria objeto, pega atributos do banco, define como atributos do objeto
-                categoria = new Categoria(resultado.getString("categoria_nome"), resultado.getString("categoria_cor"));
+                categoria = new Categoria(resultado.getString("categoria_nome"), resultado.getString("categoria_cor"),
+                        resultado.getString("categoria_icone"));
+
                 categoria.setId(resultado.getInt("categoria_id"));
+                categoria.setUsuarioId(resultado.getInt("categoria_usuario_id"));
             }
 
             // Cria objeto Tarefa com atributos que vieram do banco de dados

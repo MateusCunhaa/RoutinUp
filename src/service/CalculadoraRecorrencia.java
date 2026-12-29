@@ -126,7 +126,7 @@ public class CalculadoraRecorrencia {
 
                 // Pega lista de datas do objeto, verifica se é diferente de NULL e se pelo menos um elemento possui o mesmo mês e dia da data consultada (hoje)
                 return recorrencia.getDatasAnuais().stream().anyMatch(dataAnual -> dataAnual != null
-                        && dataAnual.getMes() == data.getMonthValue() && dataAnual.getDia() == data.getDayOfMonth());
+                        && dataAnual.getMes() == data.getMonthValue() && (dataAnual.isUltimoDia() ? data.getDayOfMonth() == data.lengthOfMonth() : dataAnual.getDia() == data.getDayOfMonth()));
 
             // Caso padrão
             default:
@@ -215,7 +215,6 @@ public class CalculadoraRecorrencia {
         // Retorna falso
         return false;
     }
-
 
 
 

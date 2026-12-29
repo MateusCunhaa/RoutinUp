@@ -27,6 +27,12 @@ public class Categoria {
     }
 
 
+    public Categoria(){
+
+
+    }
+
+
 
     //Gets e Sets
     public String getNome(){

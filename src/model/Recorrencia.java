@@ -149,7 +149,7 @@ public class Recorrencia {
             this.dia = dia;
         }
 
-        public boolean getUltimodia() {
+        public boolean isUltimoDia() {
 
             return ultimoDia;
         }

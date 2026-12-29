@@ -10,7 +10,8 @@ class Recorrencia {
   final int intervalo;
 
   // Data de início
-  final DateTime dataInicio; // Atualmente é obrigatoria (mas NUNCA não usa ela)
+  final DateTime? dataInicio;
+  final DateTime? dataExecucao;
 
   // Dias da semana selecionados
   final List<String> diasSemana;
@@ -18,20 +19,9 @@ class Recorrencia {
   // Regra utilizada no calendário
   final String regraCalendario;
 
-  // Dia específico do mês
-  final int? diaDoMes;
-
-  // Indica se ocorre no último dia do mês
-  final bool ultimoDiaMes;
-
-  // Mês específico do ano
-  final int? mesDoAno;
-
-  // Posição da semana dentro do mês
-  final String? posicaoMes;
-
-  // Dia da semana dentro do mês
-  final String? diaSemanaMes;
+  final List<DiaMes> diasDoMes;
+  final List<SemanaMes> semanasMes;
+  final List<DataAnual> datasAnuais;
 
 
   // Construtor
@@ -39,14 +29,13 @@ class Recorrencia {
 
     required this.tipoRecorrencia,
     required this.intervalo,
-    required this.dataInicio,
-    this.diasSemana = const [],
+    this.dataInicio,
+    this.dataExecucao,
     this.regraCalendario = 'DIA_DO_MES',
-    this.diaDoMes,
-    this.ultimoDiaMes = false,
-    this.mesDoAno,
-    this.posicaoMes,
-    this.diaSemanaMes,
+    this.diasSemana = const [],
+    this.diasDoMes = const [],
+    this.semanasMes = const [],
+    this.datasAnuais = const [],
 
   });
 
@@ -58,14 +47,13 @@ class Recorrencia {
 
       'tipoRecorrencia': tipoRecorrencia,
       'intervalo': intervalo,
-      'dataInicio': dataInicio.toIso8601String().split('T').first, // Sempre envia
+      'dataInicio': dataInicio?.toIso8601String().split('T').first,
+      'dataExecucao': dataExecucao?.toIso8601String().split('T').first,
       'diasSemana': diasSemana,
       'regraCalendario': regraCalendario,
-      'diaDoMes': diaDoMes,
-      'ultimoDiaMes': ultimoDiaMes,
-      'mesDoAno': mesDoAno,
-      'posicaoMes': posicaoMes,
-      'diaSemanaMes': diaSemanaMes,
+      'diasDoMes': diasDoMes.map((dia) => dia.toJson()).toList(),
+      'semanasMes': semanasMes.map((semana) => semana.toJson()).toList(),
+      'datasAnuais': datasAnuais.map((data) => data.toJson()).toList(),
 
     };
   }
@@ -81,7 +69,13 @@ class Recorrencia {
 
       intervalo: (json['intervalo'] as num?)?.toInt() ?? 1,
 
-      dataInicio: DateTime.parse(json['dataInicio'],), // Exige que data inicio esteja presente
+      dataInicio: json['dataInicio'] != null
+          ? DateTime.parse(json['dataInicio'])
+          : null,
+
+      dataExecucao: json['dataExecucao'] != null
+          ? DateTime.parse(json['dataExecucao'])
+          : null,
 
       diasSemana: (json['diasSemana'] as List<dynamic>?)
           ?.map((dia) => dia.toString())
@@ -90,16 +84,104 @@ class Recorrencia {
       regraCalendario:
       json['regraCalendario'] ?? 'DIA_DO_MES',
 
-      diaDoMes: (json['diaDoMes'] as num?)?.toInt(),
+      diasDoMes: (json['diasDoMes'] as List<dynamic>?)
+          ?.map((dia) => DiaMes.fromJson(
+        Map<String, dynamic>.from(dia),
+      ))
+          .toList() ?? [],
 
-      ultimoDiaMes: json['ultimoDiaMes'] == true,
+      semanasMes: (json['semanasMes'] as List<dynamic>?)
+          ?.map((semana) => SemanaMes.fromJson(
+        Map<String, dynamic>.from(semana),
+      ))
+          .toList() ?? [],
 
-      mesDoAno: (json['mesDoAno'] as num?)?.toInt(),
+      datasAnuais: (json['datasAnuais'] as List<dynamic>?)
+          ?.map((data) => DataAnual.fromJson(
+        Map<String, dynamic>.from(data),
+      ))
+          .toList() ?? [],
 
+    );
+  }
+}
+
+// Classes Auxiliares
+class DiaMes {
+
+  final int? dia;
+  final bool ultimoDia;
+
+  DiaMes({
+    this.dia,
+    this.ultimoDia = false,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'dia': dia,
+      'ultimoDia': ultimoDia,
+    };
+  }
+
+  factory DiaMes.fromJson(Map<String, dynamic> json) {
+    return DiaMes(
+      dia: (json['dia'] as num?)?.toInt(),
+      ultimoDia: json['ultimoDia'] == true,
+    );
+  }
+}
+
+class SemanaMes {
+
+  final String posicaoMes;
+  final String diaSemana;
+
+  SemanaMes({
+    required this.posicaoMes,
+    required this.diaSemana,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'posicaoMes': posicaoMes,
+      'diaSemana': diaSemana,
+    };
+  }
+
+  factory SemanaMes.fromJson(Map<String, dynamic> json) {
+    return SemanaMes(
       posicaoMes: json['posicaoMes'],
+      diaSemana: json['diaSemana'],
+    );
+  }
+}
 
-      diaSemanaMes: json['diaSemanaMes'],
+class DataAnual {
 
+  final int mes;
+  final int dia;
+  final bool ultimoDia;
+
+  DataAnual({
+    required this.mes,
+    required this.dia,
+    this.ultimoDia = false,
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'mes': mes,
+      'dia': dia,
+      'ultimoDia': ultimoDia,
+    };
+  }
+
+  factory DataAnual.fromJson(Map<String, dynamic> json) {
+    return DataAnual(
+      mes: (json['mes'] as num).toInt(),
+      dia: (json['dia'] as num).toInt(),
+      ultimoDia: json['ultimoDia'] == true,
     );
   }
 }

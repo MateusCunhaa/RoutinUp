@@ -225,7 +225,7 @@ CREATE TABLE recorrencia_datas_anuais
     mes            INTEGER NOT NULL
         CHECK (mes BETWEEN 1 AND 12),
 
-    dia            INTEGER NOT NULL
+    dia            INTEGER
         CHECK (dia BETWEEN 1 AND 31),
 
     ultimo_dia BOOLEAN NOT NULL DEFAULT FALSE,
@@ -235,11 +235,17 @@ CREATE TABLE recorrencia_datas_anuais
 
     CONSTRAINT ck_data_anual_valida
         CHECK (
-            (mes = 2 AND dia <= 29)
+            (
+                ultimo_dia = TRUE
+                )
                 OR
-            (mes IN (4, 6, 9, 11) AND dia <= 30)
-                OR
-            (mes NOT IN (2, 4, 6, 9, 11))
+            (
+                    (mes = 2 AND dia BETWEEN 1 AND 29)
+                        OR
+                    (mes IN (4, 6, 9, 11) AND dia BETWEEN 1 AND 30)
+                        OR
+                    (mes NOT IN (2, 4, 6, 9, 11))
+                )
             )
 );
 
