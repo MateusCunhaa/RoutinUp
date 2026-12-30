@@ -1,6 +1,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:routinup_app/models/recorrencia.dart';
+import 'dart:convert';
 
 void main() {
 
@@ -9,6 +10,8 @@ void main() {
   testarRecorrenciaSemanal();
   testarRecorrenciaMensalPorSemana();
   testarRecorrenciaNunca();
+  testarConversaoJson();
+  testarConversaoCompletaJson();
 }
 
 
@@ -210,4 +213,121 @@ void testarRecorrenciaNunca() {
 
   });
 }
+
+void testarConversaoJson() {
+
+  test('Deve converter recorrência para JSON corretamente', () {
+
+    // Cria objeto Recorrencia
+    final recorrencia = Recorrencia(
+      tipoRecorrencia: 'ANUAL',
+      intervalo: 2,
+      dataInicio: DateTime(2026, 1, 1),
+      datasAnuais: [
+        DataAnual(mes: 2, dia: 14),
+        DataAnual(mes: 6, dia: 20),
+        DataAnual(mes: 12, dia: 1, ultimoDia: true),
+      ],
+    );
+
+    // Converte objeto para JSON
+    final json = recorrencia.toJson();
+
+    // Verificações
+    expect(json['tipoRecorrencia'], 'ANUAL');
+    expect(json['intervalo'], 2);
+    expect(json['dataInicio'], '2026-01-01');
+    expect(json['dataExecucao'], isNull);
+
+    expect(json['datasAnuais'].length, 3);
+
+    expect(json['datasAnuais'][0]['mes'], 2);
+    expect(json['datasAnuais'][0]['dia'], 14);
+
+    expect(json['datasAnuais'][2]['ultimoDia'], true);
+
+  });
+}
+
+
+void testarConversaoCompletaJson() {
+
+  test('Deve preservar todos os dados na conversão completa JSON', () {
+
+    // Cria recorrência com todos os campos preenchidos
+    final original = Recorrencia(
+      tipoRecorrencia: 'ANUAL',
+      intervalo: 2,
+      dataInicio: DateTime(2026, 1, 1),
+      dataExecucao: DateTime(2026, 2, 14),
+      diasSemana: ['MONDAY', 'FRIDAY'],
+      regraCalendario: 'DIA_DO_MES',
+
+      diasDoMes: [
+        DiaMes(dia: 10),
+        DiaMes(dia: 20),
+        DiaMes(ultimoDia: true),
+      ],
+
+      semanasMes: [
+        SemanaMes(
+          posicaoMes: 'PRIMEIRA',
+          diaSemana: 'MONDAY',
+        ),
+        SemanaMes(
+          posicaoMes: 'ULTIMA',
+          diaSemana: 'FRIDAY',
+        ),
+      ],
+
+      datasAnuais: [
+        DataAnual(mes: 2, dia: 14),
+        DataAnual(mes: 6, dia: 20),
+        DataAnual(mes: 12, dia: 1, ultimoDia: true),
+      ],
+    );
+
+    // Converte objeto para JSON
+    final json = original.toJson();
+
+    // Serializa e recupera o JSON
+    final jsonSerializado = jsonEncode(json);
+    final jsonRecuperado = jsonDecode(jsonSerializado);
+
+    // Reconstrói o objeto
+    final recuperada = Recorrencia.fromJson(jsonRecuperado);
+
+    // Verifica atributos principais
+    expect(recuperada.tipoRecorrencia, original.tipoRecorrencia);
+    expect(recuperada.intervalo, original.intervalo);
+    expect(recuperada.dataInicio, original.dataInicio);
+    expect(recuperada.dataExecucao, original.dataExecucao);
+    expect(recuperada.diasSemana, original.diasSemana);
+    expect(recuperada.regraCalendario, original.regraCalendario);
+
+    // Verifica dias do mês
+    expect(recuperada.diasDoMes.length, 3);
+    expect(recuperada.diasDoMes[0].dia, 10);
+    expect(recuperada.diasDoMes[1].dia, 20);
+    expect(recuperada.diasDoMes[2].ultimoDia, true);
+
+    // Verifica semanas do mês
+    expect(recuperada.semanasMes.length, 2);
+    expect(recuperada.semanasMes[0].posicaoMes, 'PRIMEIRA');
+    expect(recuperada.semanasMes[0].diaSemana, 'MONDAY');
+    expect(recuperada.semanasMes[1].posicaoMes, 'ULTIMA');
+    expect(recuperada.semanasMes[1].diaSemana, 'FRIDAY');
+
+    // Verifica datas anuais
+    expect(recuperada.datasAnuais.length, 3);
+    expect(recuperada.datasAnuais[0].mes, 2);
+    expect(recuperada.datasAnuais[0].dia, 14);
+    expect(recuperada.datasAnuais[1].mes, 6);
+    expect(recuperada.datasAnuais[1].dia, 20);
+    expect(recuperada.datasAnuais[2].mes, 12);
+    expect(recuperada.datasAnuais[2].ultimoDia, true);
+
+  });
+}
+
 

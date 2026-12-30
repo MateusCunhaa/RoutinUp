@@ -19,7 +19,7 @@ class Tarefa {
   final double porcentagem;
 
   // Configuração de recorrência
-  final Recorrencia? recorrencia; // tarefa pode possuir uma configuração de recorrência ou não (Toda tarefa deve possuir obrigatoriamente)
+  final Recorrencia recorrencia;
 
   // Conclusão e hábitos
   bool concluida;
@@ -49,6 +49,7 @@ class Tarefa {
     required this.xp,
     required this.prioridade,
     required this.concluida,
+    required this.recorrencia,
     this.id = 0,
     this.usuarioId = 0,
     this.duracao = 0,
@@ -60,7 +61,6 @@ class Tarefa {
     this.categoriaCor,
     this.categoriaUsuarioId = 0,
     this.etapas = const [],
-    this.recorrencia,
   });
 
   // Metodos
@@ -90,12 +90,6 @@ class Tarefa {
                 : 3) +
             2;
 
-    final List<String> dias =
-        (json['diasSemana'] as List<dynamic>?)
-            ?.map((dia) => dia.toString())
-            .toList() ??
-            [];
-
     final List<Map<String, dynamic>> etapasRecebidas =
         (json['etapas'] as List<dynamic>?)
             ?.map(
@@ -104,6 +98,16 @@ class Tarefa {
         )
             .toList() ??
             [];
+
+    final recorrenciaJson = json['recorrencia'];
+
+    if (recorrenciaJson == null) {
+      throw const FormatException(
+        'Toda tarefa deve possuir uma recorrência válida.',
+      );
+    }
+
+
 
     return Tarefa(
       id: (json['id'] as num?)?.toInt() ?? 0,
@@ -144,11 +148,9 @@ class Tarefa {
 
       etapas: etapasRecebidas,
 
-      recorrencia: json['recorrencia'] != null
-          ? Recorrencia.fromJson(
-        Map<String, dynamic>.from(json['recorrencia']),
-      )
-          : null,
+      recorrencia: Recorrencia.fromJson(
+        Map<String, dynamic>.from(recorrenciaJson),
+      ),
     );
   }
 
@@ -164,11 +166,13 @@ class Tarefa {
       'duracao': duracao,
       'prioridade': prioridade,
 
+      'etapas': etapas,
+
       // Categoria
       'categoriaId': categoriaId,
 
       // Recorrência
-      'recorrencia': recorrencia?.toJson(),
+      'recorrencia': recorrencia.toJson(),
 
     };
   }

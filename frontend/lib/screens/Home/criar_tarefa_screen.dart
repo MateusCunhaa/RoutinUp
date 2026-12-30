@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:routinup_app/models/categoria.dart';
+import 'package:routinup_app/models/tarefa.dart';
 import 'package:routinup_app/models/recorrencia.dart';
 import 'package:routinup_app/screens/Home/criar_categoria_screen.dart';
 import 'package:routinup_app/services/api_service.dart';
@@ -23,6 +24,8 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
   final TextEditingController duracaoController = TextEditingController();
 
   int prioridade = 1;
+
+  bool salvandoTarefa = false;
 
   int? duracaoMinutos;
 
@@ -51,19 +54,25 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
 
   DateTime dataInicioRecorrencia = DateTime.now();
 
+  DateTime dataExecucaoRecorrencia = DateTime.now();
+
   List<String> diasSemanaRecorrencia = [];
 
   String regraCalendario = 'DIA_DO_MES';
 
-  int? diaDoMes = 1;
+  List<DiaMes> diasDoMesSelecionados = [];
 
   bool ultimoDiaMes = false;
 
-  int? mesDoAno;
+  Map<int, List<DiaMes>> diasPorMesAnual = {1: []};
 
-  String? posicaoMes;
+  int? mesAnualExpandido = 1;
 
-  String? diaSemanaMes;
+  Map<String, List<String>> diasPorSemanaMes = {
+    'PRIMEIRA': ['MONDAY'],
+  };
+
+  String? semanaMesExpandida = 'PRIMEIRA';
 
   // Metodos
   @override
@@ -1011,8 +1020,6 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
               ),
 
             // CONFIGURAÇÃO MENSAL
-
-            // CONFIGURAÇÃO MENSAL
             if (tipoRecorrencia == 'MENSAL') ...[
               const SizedBox(height: 20),
 
@@ -1110,177 +1117,358 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
                 GestureDetector(
                   onTap: selecionarDiaDoMes,
                   child: Container(
-                    width: double.infinity,
-                    height: 52,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: const Color(0xFF111111),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: const Color(0xFFFFB900),
-                        width: 1,
-                      ),
+                      border: Border.all(color: const Color(0xFFFFBA00)),
                     ),
-                    child: Row(
+                    child: const Row(
                       children: [
-                        const Text(
-                          'Dia específico:',
-                          style: TextStyle(color: Colors.white, fontSize: 16),
+                        Expanded(
+                          child: Text(
+                            'Dia específico:',
+                            style: TextStyle(color: Colors.white),
+                          ),
                         ),
-                        const SizedBox(width: 8),
                         Text(
-                          ultimoDiaMes
-                              ? 'Último dia do mês'
-                              : '${diaDoMes ?? 1}',
-                          style: const TextStyle(
-                            color: Color(0xFFFFB900),
-                            fontSize: 18,
+                          'Adicionar',
+                          style: TextStyle(
+                            color: Color(0xFFFFBA00),
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const Spacer(),
-                        const Icon(
-                          Icons.unfold_more,
-                          color: Color(0xFFFFB900),
-                          size: 24,
-                        ),
+                        SizedBox(width: 8),
+                        Icon(Icons.add, color: Color(0xFFFFBA00)),
                       ],
                     ),
                   ),
                 ),
-              ],
 
-              // CONFIGURAÇÃO DO DIA DA SEMANA
-              if (regraCalendario == 'DIA_DA_SEMANA') ...[
-
-                if (regraCalendario == 'DIA_DA_SEMANA') ...[
-
-                  // SELETOR DA POSIÇÃO DA SEMANA
-                  GestureDetector(
-                    onTap: selecionarPosicaoMes,
-
-                    child: Container(
-                      width: double.infinity,
-                      height: 52,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF111111),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: const Color(0xFFFFB900),
-                          width: 1,
-                        ),
-                      ),
-
-                      child: Row(
-                        children: [
-
-                          const Text(
-                            'Semana:',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 15,
-                            ),
-                          ),
-
-                          const SizedBox(width: 8),
-
-                          Text(
-                            {
-                              'PRIMEIRA': 'Primeira',
-                              'SEGUNDA': 'Segunda',
-                              'TERCEIRA': 'Terceira',
-                              'QUARTA': 'Quarta',
-                              'ULTIMA': 'Última',
-                            }[posicaoMes ?? 'PRIMEIRA']!,
-                            style: const TextStyle(
-                              color: Color(0xFFFFB900),
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-
-                          const Spacer(),
-
-                          const Icon(
-                            Icons.unfold_more,
-                            color: Color(0xFFFFB900),
-                            size: 24,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 18),
-
-                  // SELETOR DO DIA DA SEMANA
-                  const Text(
-                    'Dia da semana:',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-
+                if (diasDoMesSelecionados.isNotEmpty) ...[
                   const SizedBox(height: 10),
 
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
-
-                    children: [
-
-                      ...{
-                        'SEG': 'MONDAY',
-                        'TER': 'TUESDAY',
-                        'QUA': 'WEDNESDAY',
-                        'QUI': 'THURSDAY',
-                        'SEX': 'FRIDAY',
-                        'SÁB': 'SATURDAY',
-                        'DOM': 'SUNDAY',
-                      }.entries.map((dia) {
-
-                        final selecionado =
-                            (diaSemanaMes ?? 'MONDAY') == dia.value;
-
-                        return ChoiceChip(
-                          label: Text(dia.key),
-
-                          selected: selecionado,
-
-                          selectedColor: const Color(0xFFFFB300),
-
-                          backgroundColor: const Color(0xFF1C1C1C),
-
-                          labelStyle: TextStyle(
-                            color: selecionado
-                                ? Colors.black
-                                : Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-
-                          onSelected: (_) {
-                            setState(() {
-                              diaSemanaMes = dia.value;
-                            });
-                          },
-                        );
-                      }).toList(),
-                    ],
+                    children: diasDoMesSelecionados.map((item) {
+                      return Chip(
+                        label: Text(
+                          item.ultimoDia ? 'Último dia' : '${item.dia}',
+                          style: const TextStyle(color: Color(0xFFFFBA00)),
+                        ),
+                        backgroundColor: const Color(0xFF111111),
+                        side: const BorderSide(color: Color(0xFFFFBA00)),
+                        deleteIcon: const Icon(
+                          Icons.close,
+                          size: 16,
+                          color: Color(0xFFFFBA00),
+                        ),
+                        onDeleted: () {
+                          setState(() {
+                            diasDoMesSelecionados.remove(item);
+                          });
+                        },
+                      );
+                    }).toList(),
                   ),
                 ],
+              ],
 
+              // CONFIGURAÇÃO DO DIA DA SEMANA
+              if (regraCalendario == 'DIA_DA_SEMANA') ...[
+                // CONFIGURAÇÃO DO DIA DA SEMANA
+                if (regraCalendario == 'DIA_DA_SEMANA') ...[
+                  ...diasPorSemanaMes.entries.map((entrada) {
+                    final semana = entrada.key;
+                    final diasSelecionados = entrada.value;
+                    final expandido = semanaMesExpandida == semana;
+
+                    const nomesSemanas = {
+                      'PRIMEIRA': 'Primeira',
+                      'SEGUNDA': 'Segunda',
+                      'TERCEIRA': 'Terceira',
+                      'QUARTA': 'Quarta',
+                      'ULTIMA': 'Última',
+                    };
+
+                    const nomesDias = {
+                      'SEG': 'MONDAY',
+                      'TER': 'TUESDAY',
+                      'QUA': 'WEDNESDAY',
+                      'QUI': 'THURSDAY',
+                      'SEX': 'FRIDAY',
+                      'SÁB': 'SATURDAY',
+                      'DOM': 'SUNDAY',
+                    };
+
+                    final resumoDias = nomesDias.entries
+                        .where((dia) => diasSelecionados.contains(dia.value))
+                        .map((dia) => dia.key)
+                        .join(' • ');
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF111111),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFFFB900)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // CABEÇALHO DA SEMANA
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    setState(() {
+                                      semanaMesExpandida = expandido
+                                          ? null
+                                          : semana;
+                                    });
+                                  },
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Container(
+                                              width: double.infinity,
+                                              height: 46,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFF1C1C1C),
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                border: Border.all(
+                                                  color: const Color(
+                                                    0xFFFFB900,
+                                                  ),
+                                                  width: 1,
+                                                ),
+                                              ),
+                                              child: DropdownButtonHideUnderline(
+                                                child: DropdownButton<String>(
+                                                  value: semana,
+                                                  isDense: true,
+                                                  isExpanded: true,
+                                                  dropdownColor: const Color(
+                                                    0xFF1C1C1C,
+                                                  ),
+                                                  icon: const Icon(
+                                                    Icons.keyboard_arrow_down,
+                                                    color: Color(0xFFFFB900),
+                                                  ),
+                                                  style: const TextStyle(
+                                                    color: Color(0xFFFFB900),
+                                                    fontSize: 15,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                  items: nomesSemanas.entries
+                                                      .where(
+                                                        (opcao) =>
+                                                            opcao.key ==
+                                                                semana ||
+                                                            !diasPorSemanaMes
+                                                                .containsKey(
+                                                                  opcao.key,
+                                                                ),
+                                                      )
+                                                      .map((opcao) {
+                                                        return DropdownMenuItem<
+                                                          String
+                                                        >(
+                                                          value: opcao.key,
+                                                          child: Text(
+                                                            '${opcao.value} semana',
+                                                            style: TextStyle(
+                                                              color:
+                                                                  opcao.key ==
+                                                                      semana
+                                                                  ? const Color(
+                                                                      0xFFFFB900,
+                                                                    )
+                                                                  : Colors
+                                                                        .white,
+                                                            ),
+                                                          ),
+                                                        );
+                                                      })
+                                                      .toList(),
+                                                  onChanged: (novaSemana) {
+                                                    if (novaSemana == null ||
+                                                        novaSemana == semana) {
+                                                      return;
+                                                    }
+
+                                                    setState(() {
+                                                      diasPorSemanaMes = {
+                                                        for (final item
+                                                            in diasPorSemanaMes
+                                                                .entries)
+                                                          (item.key == semana
+                                                                  ? novaSemana
+                                                                  : item.key):
+                                                              item.value,
+                                                      };
+
+                                                      if (semanaMesExpandida ==
+                                                          semana) {
+                                                        semanaMesExpandida =
+                                                            novaSemana;
+                                                      }
+                                                    });
+                                                  },
+                                                ),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              resumoDias.isEmpty
+                                                  ? 'Nenhum dia selecionado'
+                                                  : resumoDias,
+                                              style: const TextStyle(
+                                                color: Colors.white70,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 10),
+                                        child: Icon(
+                                          expandido
+                                              ? Icons.expand_less
+                                              : Icons.expand_more,
+                                          color: const Color(0xFFFFB900),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+
+                              // REMOVER SEMANA
+                              IconButton(
+                                onPressed: () {
+                                  setState(() {
+                                    diasPorSemanaMes.remove(semana);
+
+                                    if (semanaMesExpandida == semana) {
+                                      semanaMesExpandida = null;
+                                    }
+                                  });
+                                },
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: Color(0xFFFFB900),
+                                ),
+                              ),
+                            ],
+                          ),
+
+                          // CONTEÚDO EXPANSÍVEL
+                          if (expandido) ...[
+                            const SizedBox(height: 16),
+
+                            const Text(
+                              'Dia da semana:',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+
+                            const SizedBox(height: 10),
+
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: nomesDias.entries.map((dia) {
+                                final selecionado = diasSelecionados.contains(
+                                  dia.value,
+                                );
+
+                                return FilterChip(
+                                  label: Text(dia.key),
+                                  selected: selecionado,
+                                  selectedColor: const Color(0xFFFFB300),
+                                  backgroundColor: const Color(0xFF1C1C1C),
+                                  checkmarkColor: Colors.black,
+                                  labelStyle: TextStyle(
+                                    color: selecionado
+                                        ? Colors.black
+                                        : Colors.white,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                  onSelected: (valor) {
+                                    setState(() {
+                                      if (valor) {
+                                        diasSelecionados.add(dia.value);
+                                      } else {
+                                        diasSelecionados.remove(dia.value);
+                                      }
+                                    });
+                                  },
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  }),
+
+                  // BOTÃO PARA ADICIONAR SEMANA
+                  GestureDetector(
+                    onTap: selecionarPosicaoMes,
+                    child: Container(
+                      width: double.infinity,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF111111),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFFFB300)),
+                      ),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.add, color: Color(0xFFFFFFFF)),
+                          SizedBox(width: 8),
+                          Text(
+                            'Adicionar semana',
+                            style: TextStyle(
+                              color: Color(0xFFFFFFFF),
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ],
 
             // CONFIGURAÇÃO ANUAL
 
-// CONFIGURAÇÃO ANUAL
+            // CONFIGURAÇÃO ANUAL
+            // CONFIGURAÇÃO ANUAL
             if (tipoRecorrencia == 'ANUAL') ...[
-
               const SizedBox(height: 20),
 
               const Text(
@@ -1293,130 +1481,295 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
 
               const SizedBox(height: 12),
 
-              // SELETOR DO MÊS
-              GestureDetector(
-                onTap: selecionarMesDoAno,
+              ...diasPorMesAnual.entries.map((entrada) {
+                final mes = entrada.key;
+                final dias = entrada.value;
+                final expandido = mesAnualExpandido == mes;
 
-                child: Container(
-                  width: double.infinity,
-                  height: 52,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                const nomesMeses = {
+                  1: 'Janeiro',
+                  2: 'Fevereiro',
+                  3: 'Março',
+                  4: 'Abril',
+                  5: 'Maio',
+                  6: 'Junho',
+                  7: 'Julho',
+                  8: 'Agosto',
+                  9: 'Setembro',
+                  10: 'Outubro',
+                  11: 'Novembro',
+                  12: 'Dezembro',
+                };
 
+                final resumoDias = dias
+                    .map((item) {
+                      return item.ultimoDia ? 'Último dia' : '${item.dia}';
+                    })
+                    .join(' • ');
+
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: const Color(0xFF111111),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: const Color(0xFFFFB900),
-                      width: 1,
-                    ),
+                    border: Border.all(color: const Color(0xFFFFB900)),
                   ),
 
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // CABEÇALHO DO MÊS
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: double.infinity,
+                                  height: 46,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF1C1C1C),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: const Color(0xFFFFB900),
+                                    ),
+                                  ),
 
-                      const Text(
-                        'Mês:',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
+                                  child: DropdownButtonHideUnderline(
+                                    child: DropdownButton<int>(
+                                      value: mes,
+                                      isDense: true,
+                                      isExpanded: true,
+                                      dropdownColor: const Color(0xFF1C1C1C),
+
+                                      icon: const Icon(
+                                        Icons.keyboard_arrow_down,
+                                        color: Color(0xFFFFB900),
+                                      ),
+
+                                      style: const TextStyle(
+                                        color: Color(0xFFFFB900),
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+
+                                      items: nomesMeses.entries
+                                          .where(
+                                            (opcao) =>
+                                                opcao.key == mes ||
+                                                !diasPorMesAnual.containsKey(
+                                                  opcao.key,
+                                                ),
+                                          )
+                                          .map((opcao) {
+                                            return DropdownMenuItem<int>(
+                                              value: opcao.key,
+                                              child: Text(
+                                                opcao.value,
+                                                style: TextStyle(
+                                                  color: opcao.key == mes
+                                                      ? const Color(0xFFFFB900)
+                                                      : Colors.white,
+                                                ),
+                                              ),
+                                            );
+                                          })
+                                          .toList(),
+
+                                      onChanged: (novoMes) {
+                                        if (novoMes == null || novoMes == mes) {
+                                          return;
+                                        }
+
+                                        setState(() {
+                                          diasPorMesAnual = {
+                                            for (final item
+                                                in diasPorMesAnual.entries)
+                                              (item.key == mes
+                                                      ? novoMes
+                                                      : item.key):
+                                                  item.value,
+                                          };
+
+                                          if (mesAnualExpandido == mes) {
+                                            mesAnualExpandido = novoMes;
+                                          }
+                                        });
+                                      },
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(height: 6),
+
+                                Text(
+                                  resumoDias.isEmpty
+                                      ? 'Nenhum dia selecionado'
+                                      : resumoDias,
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          // EXPANDIR OU RECOLHER MÊS
+                          SizedBox(
+                            width: 28,
+                            height: 46,
+                            child: IconButton(
+                              padding: EdgeInsets.zero,
+                              onPressed: () {
+                                setState(() {
+                                  mesAnualExpandido = expandido ? null : mes;
+                                });
+                              },
+                              icon: Icon(
+                                expandido
+                                    ? Icons.expand_less
+                                    : Icons.expand_more,
+                                color: const Color(0xFFFFB900),
+                              ),
+                            ),
+                          ),
+
+                          // REMOVER MÊS
+                          SizedBox(
+                            width: 28,
+                            height: 46,
+                            child: IconButton(
+                              padding: EdgeInsets.zero,
+                              onPressed: () {
+                                setState(() {
+                                  diasPorMesAnual.remove(mes);
+
+                                  if (mesAnualExpandido == mes) {
+                                    mesAnualExpandido = null;
+                                  }
+                                });
+                              },
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                color: Color(0xFFFFB900),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      // CONTEÚDO EXPANSÍVEL
+                      if (expandido) ...[
+                        const SizedBox(height: 16),
+
+                        GestureDetector(
+                          onTap: () => selecionarDiaAnual(mes),
+                          child: Container(
+                            width: double.infinity,
+                            height: 46,
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1C1C1C),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFFFFB900),
+                              ),
+                            ),
+                            child: const Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Dia específico:',
+                                    style: TextStyle(color: Colors.white),
+                                  ),
+                                ),
+                                Text(
+                                  'Adicionar',
+                                  style: TextStyle(
+                                    color: Color(0xFFFFB900),
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                SizedBox(width: 8),
+                                Icon(Icons.add, color: Color(0xFFFFB900)),
+                              ],
+                            ),
+                          ),
                         ),
-                      ),
 
-                      const SizedBox(width: 8),
+                        if (dias.isNotEmpty) ...[
+                          const SizedBox(height: 10),
 
-                      Text(
-                        [
-                          'Janeiro',
-                          'Fevereiro',
-                          'Março',
-                          'Abril',
-                          'Maio',
-                          'Junho',
-                          'Julho',
-                          'Agosto',
-                          'Setembro',
-                          'Outubro',
-                          'Novembro',
-                          'Dezembro',
-                        ][(mesDoAno ?? 1) - 1],
-
-                        style: const TextStyle(
-                          color: Color(0xFFFFB900),
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      const Spacer(),
-
-                      const Icon(
-                        Icons.unfold_more,
-                        color: Color(0xFFFFB900),
-                        size: 24,
-                      ),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: dias.map((item) {
+                              return Chip(
+                                label: Text(
+                                  item.ultimoDia ? 'Último dia' : '${item.dia}',
+                                  style: const TextStyle(
+                                    color: Color(0xFFFFB900),
+                                  ),
+                                ),
+                                backgroundColor: const Color(0xFF111111),
+                                side: const BorderSide(
+                                  color: Color(0xFFFFB900),
+                                ),
+                                deleteIcon: const Icon(
+                                  Icons.close,
+                                  size: 16,
+                                  color: Color(0xFFFFB900),
+                                ),
+                                onDeleted: () {
+                                  setState(() {
+                                    dias.remove(item);
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ],
                     ],
                   ),
-                ),
-              ),
+                );
+              }),
 
-              const SizedBox(height: 12),
-
-              // SELETOR DO DIA
+              // ADICIONAR MÊS
               GestureDetector(
-                onTap: selecionarDiaAnual,
-
+                onTap: selecionarMesDoAno,
                 child: Container(
                   width: double.infinity,
                   height: 52,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-
                   decoration: BoxDecoration(
                     color: const Color(0xFF111111),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: const Color(0xFFFFB900),
-                      width: 1,
-                    ),
+                    border: Border.all(color: const Color(0xFFFFB900)),
                   ),
-
-                  child: Row(
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-
-                      const Text(
-                        'Dia:',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                        ),
-                      ),
-
-                      const SizedBox(width: 8),
-
+                      Icon(Icons.add, color: Color(0xFFFFFFFF)),
+                      SizedBox(width: 8),
                       Text(
-                        ultimoDiaMes
-                            ? 'Último dia do mês'
-                            : '${diaDoMes ?? 1}',
-
-                        style: const TextStyle(
-                          color: Color(0xFFFFB900),
-                          fontSize: 18,
+                        'Adicionar mês',
+                        style: TextStyle(
+                          color: Color(0xFFFFFFFF),
                           fontWeight: FontWeight.bold,
                         ),
-                      ),
-
-                      const Spacer(),
-
-                      const Icon(
-                        Icons.unfold_more,
-                        color: Color(0xFFFFB900),
-                        size: 24,
                       ),
                     ],
                   ),
                 ),
               ),
             ],
-
 
             if (tipoRecorrencia != 'NUNCA') ...[
               const SizedBox(height: 20),
@@ -1460,6 +1813,65 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
                           '${dataInicioRecorrencia.day.toString().padLeft(2, '0')}/'
                           '${dataInicioRecorrencia.month.toString().padLeft(2, '0')}/'
                           '${dataInicioRecorrencia.year}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ),
+
+                      const Icon(
+                        Icons.keyboard_arrow_down,
+                        color: Colors.white70,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+
+            if (tipoRecorrencia == 'NUNCA') ...[
+              const SizedBox(height: 20),
+
+              const Text(
+                'Data de Execução',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              InkWell(
+                onTap: selecionarDataExecucaoRecorrencia,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 16,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF1C1C1C),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFECAA00)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_month_outlined,
+                        color: Color(0xFFFFB300),
+                      ),
+
+                      const SizedBox(width: 12),
+
+                      Expanded(
+                        child: Text(
+                          '${dataExecucaoRecorrencia.day.toString().padLeft(2, '0')}/'
+                          '${dataExecucaoRecorrencia.month.toString().padLeft(2, '0')}/'
+                          '${dataExecucaoRecorrencia.year}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 16,
@@ -1963,13 +2375,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
               height: 52,
 
               child: ElevatedButton(
-                onPressed: () {
-                  debugPrint("Nome: ${nomeController.text}");
-                  debugPrint("Descrição: ${descricaoController.text}");
-                  debugPrint("Horário: ${horarioController.text}");
-                  debugPrint("Duração: $duracaoMinutos");
-                  debugPrint("Prioridade: $prioridade");
-                },
+                onPressed: salvandoTarefa ? null : salvarTarefa,
 
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFFFB300),
@@ -1991,9 +2397,116 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
     );
   }
 
+  Future<void> salvarTarefa() async {
+    if (salvandoTarefa) return;
+    if (nomeController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Informe o nome da tarefa.')),
+      );
+      return;
+    }
+
+    if (categoriaSelecionada == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Selecione uma categoria.')));
+      return;
+    }
+
+    setState(() {
+      salvandoTarefa = true;
+    });
+
+    try {
+      final recorrencia = Recorrencia.fromJson(montarRecorrencia());
+
+      final tarefa = Tarefa(
+        usuarioId: widget.usuarioId,
+        nome: nomeController.text.trim(),
+        descricao: descricaoController.text.trim(),
+        categoria: categoriaSelecionada!.nome,
+        categoriaId: categoriaSelecionada!.id,
+        horario: horarioController.text,
+        duracao: duracaoMinutos?.toDouble() ?? 0,
+        prioridade: prioridade,
+        sequencia: 0,
+        xp: 0,
+        concluida: false,
+        etapas: List<Map<String, dynamic>>.from(etapasSalvas),
+        recorrencia: recorrencia,
+      );
+
+      debugPrint('Recorrência: ${recorrencia.toJson()}');
+
+      await ApiService.criarTarefa(tarefa: tarefa);
+
+      if (!mounted) return;
+
+      Navigator.pop(context, true);
+    } catch (e) {
+      debugPrint('Erro ao criar tarefa: $e');
+
+      if (!mounted) return;
+
+      setState(() {
+        salvandoTarefa = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Erro ao criar tarefa: $e')));
+    }
+  }
+
+  Map<String, dynamic> montarRecorrencia() {
+    return {
+      'tipoRecorrencia': tipoRecorrencia,
+
+      'intervalo': tipoRecorrencia == 'DIARIA' || tipoRecorrencia == 'SEMANAL'
+          ? intervaloRecorrencia
+          : 1,
+
+      'dataInicio': tipoRecorrencia != 'NUNCA'
+          ? dataInicioRecorrencia.toIso8601String().split('T').first
+          : null,
+
+      'dataExecucao': tipoRecorrencia == 'NUNCA'
+          ? dataExecucaoRecorrencia.toIso8601String().split('T').first
+          : null,
+
+      'diasSemana': tipoRecorrencia == 'SEMANAL' ? diasSemanaRecorrencia : [],
+
+      'regraCalendario': tipoRecorrencia == 'MENSAL' ? regraCalendario : null,
+
+      'diasDoMes':
+          tipoRecorrencia == 'MENSAL' && regraCalendario == 'DIA_DO_MES'
+          ? diasDoMesSelecionados.map((item) {
+              return {'dia': item.dia, 'ultimoDia': item.ultimoDia};
+            }).toList()
+          : [],
+
+      'semanasMes':
+          tipoRecorrencia == 'MENSAL' && regraCalendario == 'DIA_DA_SEMANA'
+          ? [
+              for (final entrada in diasPorSemanaMes.entries)
+                for (final dia in entrada.value)
+                  {'posicaoMes': entrada.key, 'diaSemana': dia},
+            ]
+          : [],
+
+      'datasAnuais': tipoRecorrencia == 'ANUAL'
+          ? [
+              for (final entrada in diasPorMesAnual.entries)
+                for (final dia in entrada.value)
+                  {
+                    'mes': entrada.key,
+                    'dia': dia.dia ?? 1,
+                    'ultimoDia': dia.ultimoDia,
+                  },
+            ]
+          : [],
+    };
+  }
 
   Future<void> selecionarPosicaoMes() async {
-
     final List<String> opcoes = [
       'PRIMEIRA',
       'SEGUNDA',
@@ -2010,9 +2523,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
       'Última',
     ];
 
-    int indiceSelecionado = opcoes.indexOf(
-      posicaoMes ?? 'PRIMEIRA',
-    );
+    int indiceSelecionado = 0;
 
     if (indiceSelecionado < 0) {
       indiceSelecionado = 0;
@@ -2027,16 +2538,12 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
       backgroundColor: const Color(0xFF111111),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
 
       builder: (sheetContext) {
-
         return StatefulBuilder(
           builder: (contextModal, atualizarModal) {
-
             return SafeArea(
               child: SizedBox(
                 height: 350,
@@ -2045,7 +2552,6 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
 
                   child: Column(
                     children: [
-
                       // INDICADOR SUPERIOR
                       Container(
                         width: 40,
@@ -2072,10 +2578,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
 
                       const Text(
                         'Deslize para selecionar',
-                        style: TextStyle(
-                          color: Colors.white54,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: Colors.white54, fontSize: 13),
                       ),
 
                       const SizedBox(height: 20),
@@ -2085,7 +2588,6 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
-
                             // DESTAQUE DA OPÇÃO SELECIONADA
                             IgnorePointer(
                               child: Container(
@@ -2115,28 +2617,24 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
                                 });
                               },
 
-                              children: List.generate(
-                                nomes.length,
-                                    (indice) {
-                                  final selecionado =
-                                      indice == indiceSelecionado;
+                              children: List.generate(nomes.length, (indice) {
+                                final selecionado = indice == indiceSelecionado;
 
-                                  return Center(
-                                    child: Text(
-                                      nomes[indice],
-                                      style: TextStyle(
-                                        color: selecionado
-                                            ? const Color(0xFFFFB300)
-                                            : Colors.white54,
-                                        fontSize: selecionado ? 22 : 19,
-                                        fontWeight: selecionado
-                                            ? FontWeight.bold
-                                            : FontWeight.normal,
-                                      ),
+                                return Center(
+                                  child: Text(
+                                    nomes[indice],
+                                    style: TextStyle(
+                                      color: selecionado
+                                          ? const Color(0xFFFFB300)
+                                          : Colors.white54,
+                                      fontSize: selecionado ? 22 : 19,
+                                      fontWeight: selecionado
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
                                     ),
-                                  );
-                                },
-                              ),
+                                  ),
+                                );
+                              }),
                             ),
                           ],
                         ),
@@ -2166,9 +2664,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
 
                           child: const Text(
                             'CONFIRMAR',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
                       ),
@@ -2189,14 +2685,19 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
     }
 
     setState(() {
-      posicaoMes = resultado;
+      diasPorSemanaMes.putIfAbsent(resultado, () => []);
+
+      semanaMesExpandida = resultado;
     });
   }
 
-
   Future<void> selecionarDiaDoMes() async {
     // Define o item inicialmente selecionado
-    int indiceSelecionado = ultimoDiaMes ? 31 : (diaDoMes ?? 1) - 1;
+    int indiceSelecionado = diasDoMesSelecionados.isNotEmpty
+        ? (diasDoMesSelecionados.first.ultimoDia
+              ? 31
+              : (diasDoMesSelecionados.first.dia ?? 1) - 1)
+        : 0;
 
     // Controla a posição inicial da rolagem
     final controller = FixedExtentScrollController(
@@ -2358,22 +2859,34 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
     }
 
     // Atualiza a configuração da recorrência
+
+    final novoDia = DiaMes(
+      dia: resultado == 31 ? null : resultado + 1,
+      ultimoDia: resultado == 31,
+    );
+
     setState(() {
       regraCalendario = 'DIA_DO_MES';
 
-      if (resultado == 31) {
-        diaDoMes = null;
-        ultimoDiaMes = true;
-      } else {
-        diaDoMes = resultado + 1;
-        ultimoDiaMes = false;
+      final jaExiste = diasDoMesSelecionados.any(
+        (item) =>
+            item.dia == novoDia.dia && item.ultimoDia == novoDia.ultimoDia,
+      );
+
+      if (!jaExiste) {
+        diasDoMesSelecionados.add(novoDia);
+
+        diasDoMesSelecionados.sort((a, b) {
+          final diaA = a.ultimoDia ? 32 : a.dia!;
+          final diaB = b.ultimoDia ? 32 : b.dia!;
+
+          return diaA.compareTo(diaB);
+        });
       }
     });
   }
 
-
   Future<void> selecionarMesDoAno() async {
-
     const meses = [
       'Janeiro',
       'Fevereiro',
@@ -2389,7 +2902,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
       'Dezembro',
     ];
 
-    int valorSelecionado = (mesDoAno ?? 1) - 1;
+    int valorSelecionado = 0;
 
     final controller = FixedExtentScrollController(
       initialItem: valorSelecionado,
@@ -2400,16 +2913,12 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
       backgroundColor: const Color(0xFF111111),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
 
       builder: (sheetContext) {
-
         return StatefulBuilder(
           builder: (contextModal, atualizarModal) {
-
             return SafeArea(
               child: SizedBox(
                 height: 350,
@@ -2418,7 +2927,6 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
 
                   child: Column(
                     children: [
-
                       // INDICADOR SUPERIOR
                       Container(
                         width: 40,
@@ -2445,10 +2953,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
 
                       const Text(
                         'Deslize para selecionar',
-                        style: TextStyle(
-                          color: Colors.white54,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: Colors.white54, fontSize: 13),
                       ),
 
                       const SizedBox(height: 20),
@@ -2458,7 +2963,6 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
-
                             IgnorePointer(
                               child: Container(
                                 height: 48,
@@ -2487,29 +2991,24 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
                                 });
                               },
 
-                              children: List.generate(
-                                meses.length,
-                                    (indice) {
+                              children: List.generate(meses.length, (indice) {
+                                final selecionado = indice == valorSelecionado;
 
-                                  final selecionado =
-                                      indice == valorSelecionado;
-
-                                  return Center(
-                                    child: Text(
-                                      meses[indice],
-                                      style: TextStyle(
-                                        color: selecionado
-                                            ? const Color(0xFFFFB300)
-                                            : Colors.white54,
-                                        fontSize: selecionado ? 22 : 19,
-                                        fontWeight: selecionado
-                                            ? FontWeight.bold
-                                            : FontWeight.normal,
-                                      ),
+                                return Center(
+                                  child: Text(
+                                    meses[indice],
+                                    style: TextStyle(
+                                      color: selecionado
+                                          ? const Color(0xFFFFB300)
+                                          : Colors.white54,
+                                      fontSize: selecionado ? 22 : 19,
+                                      fontWeight: selecionado
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
                                     ),
-                                  );
-                                },
-                              ),
+                                  ),
+                                );
+                              }),
                             ),
                           ],
                         ),
@@ -2523,10 +3022,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
                         height: 48,
                         child: ElevatedButton(
                           onPressed: () {
-                            Navigator.pop(
-                              sheetContext,
-                              valorSelecionado + 1,
-                            );
+                            Navigator.pop(sheetContext, valorSelecionado + 1);
                           },
 
                           style: ElevatedButton.styleFrom(
@@ -2539,9 +3035,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
 
                           child: const Text(
                             'CONFIRMAR',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
                       ),
@@ -2562,16 +3056,14 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
     }
 
     setState(() {
-      mesDoAno = resultado;
+      diasPorMesAnual.putIfAbsent(resultado, () => []);
+
+      mesAnualExpandido = resultado;
     });
   }
 
-
-  Future<void> selecionarDiaAnual() async {
-
-    int indiceSelecionado = ultimoDiaMes
-        ? 31
-        : ((diaDoMes ?? 1) - 1).clamp(0, 30);
+  Future<void> selecionarDiaAnual(int mes) async {
+    int indiceSelecionado = 0;
 
     final controller = FixedExtentScrollController(
       initialItem: indiceSelecionado,
@@ -2582,16 +3074,12 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
       backgroundColor: const Color(0xFF111111),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
 
       builder: (sheetContext) {
-
         return StatefulBuilder(
           builder: (contextModal, atualizarModal) {
-
             return SafeArea(
               child: SizedBox(
                 height: 350,
@@ -2600,7 +3088,6 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
 
                   child: Column(
                     children: [
-
                       // INDICADOR SUPERIOR
                       Container(
                         width: 40,
@@ -2627,10 +3114,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
 
                       const Text(
                         'Deslize para selecionar',
-                        style: TextStyle(
-                          color: Colors.white54,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: Colors.white54, fontSize: 13),
                       ),
 
                       const SizedBox(height: 20),
@@ -2640,7 +3124,6 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
-
                             // DESTAQUE DA OPÇÃO SELECIONADA
                             IgnorePointer(
                               child: Container(
@@ -2670,33 +3153,28 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
                                 });
                               },
 
-                              children: List.generate(
-                                32,
-                                    (indice) {
+                              children: List.generate(32, (indice) {
+                                final selecionado = indice == indiceSelecionado;
 
-                                  final selecionado =
-                                      indice == indiceSelecionado;
+                                final texto = indice == 31
+                                    ? 'Último dia do mês'
+                                    : '${indice + 1}';
 
-                                  final texto = indice == 31
-                                      ? 'Último dia do mês'
-                                      : '${indice + 1}';
-
-                                  return Center(
-                                    child: Text(
-                                      texto,
-                                      style: TextStyle(
-                                        color: selecionado
-                                            ? const Color(0xFFFFB300)
-                                            : Colors.white54,
-                                        fontSize: selecionado ? 22 : 19,
-                                        fontWeight: selecionado
-                                            ? FontWeight.bold
-                                            : FontWeight.normal,
-                                      ),
+                                return Center(
+                                  child: Text(
+                                    texto,
+                                    style: TextStyle(
+                                      color: selecionado
+                                          ? const Color(0xFFFFB300)
+                                          : Colors.white54,
+                                      fontSize: selecionado ? 22 : 19,
+                                      fontWeight: selecionado
+                                          ? FontWeight.bold
+                                          : FontWeight.normal,
                                     ),
-                                  );
-                                },
-                              ),
+                                  ),
+                                );
+                              }),
                             ),
                           ],
                         ),
@@ -2710,16 +3188,12 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
                         height: 48,
                         child: ElevatedButton(
                           onPressed: () {
-
-                            Navigator.pop(
-                              sheetContext,
-                              {
-                                'ultimoDiaMes': indiceSelecionado == 31,
-                                'diaDoMes': indiceSelecionado == 31
-                                    ? diaDoMes ?? 1
-                                    : indiceSelecionado + 1,
-                              },
-                            );
+                            Navigator.pop(sheetContext, {
+                              'ultimoDiaMes': indiceSelecionado == 31,
+                              'diaDoMes': indiceSelecionado == 31
+                                  ? null
+                                  : indiceSelecionado + 1,
+                            });
                           },
 
                           style: ElevatedButton.styleFrom(
@@ -2732,9 +3206,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
 
                           child: const Text(
                             'CONFIRMAR',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                         ),
                       ),
@@ -2755,11 +3227,34 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
     }
 
     setState(() {
-      ultimoDiaMes = resultado['ultimoDiaMes'] as bool;
-      diaDoMes = resultado['diaDoMes'] as int;
+      final dias = diasPorMesAnual[mes];
+
+      if (dias == null) return;
+
+      final ultimoDia = resultado['ultimoDiaMes'] as bool;
+
+      final novoDia = DiaMes(
+        dia: ultimoDia ? null : resultado['diaDoMes'] as int,
+        ultimoDia: ultimoDia,
+      );
+
+      final jaExiste = dias.any(
+        (item) =>
+            item.dia == novoDia.dia && item.ultimoDia == novoDia.ultimoDia,
+      );
+
+      if (!jaExiste) {
+        dias.add(novoDia);
+
+        dias.sort((a, b) {
+          final diaA = a.ultimoDia ? 32 : a.dia!;
+          final diaB = b.ultimoDia ? 32 : b.dia!;
+
+          return diaA.compareTo(diaB);
+        });
+      }
     });
   }
-
 
   Future<void> selecionarIntervaloRecorrencia() async {
     int valorSelecionado = intervaloRecorrencia;
@@ -2946,6 +3441,34 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
 
     setState(() {
       dataInicioRecorrencia = dataEscolhida;
+    });
+  }
+
+  Future<void> selecionarDataExecucaoRecorrencia() async {
+    final DateTime? dataEscolhida = await showDatePicker(
+      context: context,
+      initialDate: dataExecucaoRecorrencia,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+      builder: (context, child) {
+        return Theme(
+          data: ThemeData.dark().copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: Color(0xFFFFB300),
+              onPrimary: Colors.black,
+              surface: Color(0xFF1C1C1C),
+              onSurface: Colors.white,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (dataEscolhida == null || !mounted) return;
+
+    setState(() {
+      dataExecucaoRecorrencia = dataEscolhida;
     });
   }
 }
