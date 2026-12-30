@@ -263,6 +263,48 @@ public class Recorrencia {
     // Metodos
 
     public void validarDatas() {
+
+        // Valida o intervalo
+        if (tipoRecorrencia != TipoRecorrencia.NUNCA && intervalo < 1) {
+            throw new IllegalArgumentException(
+                    "O intervalo deve ser maior ou igual a 1."
+            );
+        }
+
+// Valida recorrência mensal
+        if (tipoRecorrencia == TipoRecorrencia.MENSAL) {
+
+            if (regraCalendario == null) {
+                throw new IllegalArgumentException(
+                        "Selecione a frequência mensal."
+                );
+            }
+
+            if (regraCalendario == RegraCalendario.DIA_DO_MES
+                    && (diasDoMes == null || diasDoMes.isEmpty())) {
+
+                throw new IllegalArgumentException(
+                        "Selecione pelo menos um dia do mês."
+                );
+            }
+
+            if (regraCalendario == RegraCalendario.DIA_DA_SEMANA
+                    && (semanasMes == null || semanasMes.isEmpty())) {
+
+                throw new IllegalArgumentException(
+                        "Selecione pelo menos uma semana e um dia."
+                );
+            }
+        }
+
+// Valida recorrência anual
+        if (tipoRecorrencia == TipoRecorrencia.ANUAL
+                && (datasAnuais == null || datasAnuais.isEmpty())) {
+
+            throw new IllegalArgumentException(
+                    "Selecione pelo menos uma data anual."
+            );
+        }
         // Se tipo recorrencia igual a NULL
         if (tipoRecorrencia == null){
             // Comunica excessao

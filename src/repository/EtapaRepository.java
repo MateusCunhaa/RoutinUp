@@ -12,37 +12,36 @@ public class EtapaRepository {
 
 
     // Metodos
-    public void salvar(Etapa etapa, int tarefaid){
+    public void salvar(Etapa etapa, int tarefaId) {
+        try (Connection conexao = Conexao.conectar()) {
+            salvar(conexao, etapa, tarefaId);
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
 
-        // Define comando SQL
+    public void salvar(Connection conexao, Etapa etapa, int tarefaId)
+            throws SQLException {
+
         String sql = """
             INSERT INTO etapa
             (
-            nome,
-            peso,
-            concluida,
-            tarefa_id
+                nome,
+                peso,
+                concluida,
+                tarefa_id
             )
             VALUES (?, ?, ?, ?)
             """;
 
-        // Conecta ao banco de dados, Prepara (Cria estrutura de comando preparada para receber valores e ser executada pelo banco) comando SQL
-        try(Connection conexao = Conexao.conectar();PreparedStatement comando = conexao.prepareStatement(sql)) {
+        try (PreparedStatement comando = conexao.prepareStatement(sql)) {
 
-            //Insere Dados/atributos para comando SQL (define valor do parametro "?")
             comando.setString(1, etapa.getNome());
             comando.setDouble(2, etapa.getPeso());
             comando.setBoolean(3, etapa.isConcluida());
-            comando.setInt(4, tarefaid);
+            comando.setInt(4, tarefaId);
 
-            // Executa comando SQL
             comando.executeUpdate();
-
-            // Pega excessao
-        }catch (SQLException e){
-
-            // Comunica excessao
-            throw new RuntimeException(e);
         }
     }
 

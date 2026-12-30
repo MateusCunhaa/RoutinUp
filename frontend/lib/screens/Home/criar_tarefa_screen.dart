@@ -48,7 +48,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
   String? erroCategorias;
 
   // Configuração da recorrência
-  String tipoRecorrencia = 'NUNCA';
+  String tipoRecorrencia = '';
 
   int intervaloRecorrencia = 1;
 
@@ -69,7 +69,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
   int? mesAnualExpandido = 1;
 
   Map<String, List<String>> diasPorSemanaMes = {
-    'PRIMEIRA': ['MONDAY'],
+    'PRIMEIRA': [],
   };
 
   String? semanaMesExpandida = 'PRIMEIRA';
@@ -94,7 +94,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
 
       setState(() {
         categorias = resultado;
-        categoriaSelecionada = resultado.isNotEmpty ? resultado.first : null;
+        categoriaSelecionada = null;
         carregandoCategorias = false;
       });
     } catch (e) {
@@ -533,9 +533,7 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
         categorias.removeWhere((item) => item.id == categoria.id);
 
         if (categoriaSelecionada?.id == categoria.id) {
-          categoriaSelecionada = categorias.isNotEmpty
-              ? categorias.first
-              : null;
+          categoriaSelecionada = null;
         }
       });
 
@@ -1771,7 +1769,9 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
               ),
             ],
 
-            if (tipoRecorrencia != 'NUNCA') ...[
+            if (tipoRecorrencia.isNotEmpty &&
+                tipoRecorrencia != 'NUNCA') ...[
+
               const SizedBox(height: 20),
 
               const Text(
@@ -2397,7 +2397,58 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
     );
   }
 
+  bool validarTarefa() {
+    String? erro;
+
+    if (nomeController.text.trim().isEmpty) {
+      erro = 'Informe o nome da tarefa.';
+    } else if (horarioController.text.isEmpty) {
+      erro = 'Selecione um horário.';
+    } else if (duracaoMinutos == null || duracaoMinutos! <= 0) {
+      erro = 'Selecione uma duração válida.';
+    } else if (categoriaSelecionada == null) {
+      erro = 'Selecione uma categoria.';
+    } else if (tipoRecorrencia.isEmpty) {
+      erro = 'Selecione o tipo de repetição.';
+    } else if (intervaloRecorrencia < 1 &&
+        tipoRecorrencia != 'NUNCA') {
+      erro = 'Selecione um intervalo válido.';
+    } else if (tipoRecorrencia == 'SEMANAL' &&
+        diasSemanaRecorrencia.isEmpty) {
+      erro = 'Selecione pelo menos um dia da semana.';
+    } else if (tipoRecorrencia == 'MENSAL') {
+      if (regraCalendario == 'DIA_DO_MES') {
+        if (diasDoMesSelecionados.isEmpty) {
+          erro = 'Selecione pelo menos um dia do mês.';
+        }
+      } else if (regraCalendario == 'DIA_DA_SEMANA') {
+        if (diasPorSemanaMes.isEmpty ||
+            diasPorSemanaMes.values.any((dias) => dias.isEmpty)) {
+          erro = 'Selecione os dias de cada semana adicionada.';
+        }
+      } else {
+        erro = 'Selecione a frequência mensal.';
+      }
+    } else if (tipoRecorrencia == 'ANUAL') {
+      if (diasPorMesAnual.isEmpty ||
+          diasPorMesAnual.values.any((dias) => dias.isEmpty)) {
+        erro = 'Selecione os dias de cada mês adicionado.';
+      }
+    }
+
+    if (erro != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(erro)),
+      );
+
+      return false;
+    }
+
+    return validarPesoEtapas();
+  }
+
   Future<void> salvarTarefa() async {
+    if (!validarTarefa()) return;
     if (salvandoTarefa) return;
     if (nomeController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -2460,7 +2511,9 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
     return {
       'tipoRecorrencia': tipoRecorrencia,
 
-      'intervalo': tipoRecorrencia == 'DIARIA' || tipoRecorrencia == 'SEMANAL'
+      'intervalo':
+      tipoRecorrencia == 'DIARIA' ||
+          tipoRecorrencia == 'SEMANAL'
           ? intervaloRecorrencia
           : 1,
 
@@ -2472,37 +2525,45 @@ class _CriarTarefaScreenState extends State<CriarTarefaScreen> {
           ? dataExecucaoRecorrencia.toIso8601String().split('T').first
           : null,
 
-      'diasSemana': tipoRecorrencia == 'SEMANAL' ? diasSemanaRecorrencia : [],
-
-      'regraCalendario': tipoRecorrencia == 'MENSAL' ? regraCalendario : null,
-
-      'diasDoMes':
-          tipoRecorrencia == 'MENSAL' && regraCalendario == 'DIA_DO_MES'
-          ? diasDoMesSelecionados.map((item) {
-              return {'dia': item.dia, 'ultimoDia': item.ultimoDia};
-            }).toList()
+      'diasSemana': tipoRecorrencia == 'SEMANAL'
+          ? diasSemanaRecorrencia
           : [],
 
-      'semanasMes':
-          tipoRecorrencia == 'MENSAL' && regraCalendario == 'DIA_DA_SEMANA'
-          ? [
-              for (final entrada in diasPorSemanaMes.entries)
-                for (final dia in entrada.value)
-                  {'posicaoMes': entrada.key, 'diaSemana': dia},
-            ]
-          : [],
+      'regraCalendario': tipoRecorrencia == 'MENSAL'
+          ? regraCalendario
+          : null,
 
-      'datasAnuais': tipoRecorrencia == 'ANUAL'
-          ? [
-              for (final entrada in diasPorMesAnual.entries)
-                for (final dia in entrada.value)
-                  {
-                    'mes': entrada.key,
-                    'dia': dia.dia ?? 1,
-                    'ultimoDia': dia.ultimoDia,
-                  },
-            ]
-          : [],
+      'diasDoMes': [
+        if (tipoRecorrencia == 'MENSAL' &&
+            regraCalendario == 'DIA_DO_MES')
+          for (final dia in diasDoMesSelecionados)
+            {
+              'dia': dia.dia,
+              'ultimoDia': dia.ultimoDia,
+            },
+      ],
+
+      'semanasMes': [
+        if (tipoRecorrencia == 'MENSAL' &&
+            regraCalendario == 'DIA_DA_SEMANA')
+          for (final semana in diasPorSemanaMes.entries)
+            for (final dia in semana.value)
+              {
+                'posicaoMes': semana.key,
+                'diaSemana': dia,
+              },
+      ],
+
+      'datasAnuais': [
+        if (tipoRecorrencia == 'ANUAL')
+          for (final mes in diasPorMesAnual.entries)
+            for (final dia in mes.value)
+              {
+                'mes': mes.key,
+                'dia': dia.dia ?? 1,
+                'ultimoDia': dia.ultimoDia,
+              },
+      ],
     };
   }
 

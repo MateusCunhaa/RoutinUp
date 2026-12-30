@@ -111,6 +111,13 @@ public class TarefaRepository {
                 // Salva recorrencia puxado pelo Id da tarefa, utilizando a mesma conexão
                 recorrenciaRepository.salvar(conexao, tarefa.getRecorrencia(), tarefa.getId());
 
+                // Salva as etapas da tarefa
+                EtapaRepository etapaRepository = new EtapaRepository();
+
+                for (Etapa etapa : tarefa.getEtapas()) {
+                    etapaRepository.salvar(conexao, etapa, tarefa.getId());
+                }
+
                 // Confirma todas operações SQL realizadas na mesma conexão
                 conexao.commit();
 

@@ -222,13 +222,52 @@ public class UsuarioController {
                 // Metodo converte Json em Java (body requisição, JSON deve ser convertido para um objeto do tipo JsonObject) (dados = body requisição)
                 JsonObject dados = gson.fromJson(corpo, JsonObject.class);
 
+                String[] camposObrigatorios = {
+                        "nome",
+                        "horario",
+                        "duracao",
+                        "prioridade",
+                        "categoriaId",
+                        "recorrencia"
+                };
+
+                for (String campo : camposObrigatorios) {
+                    if (dados == null || !dados.has(campo)
+                            || dados.get(campo).isJsonNull()) {
+
+                        throw new IllegalArgumentException(
+                                "Campo obrigatório: " + campo
+                        );
+                    }
+                }
+
                 // Extrai os dados
                 String nome = dados.get("nome").getAsString();
-                String descricao = dados.get("descricao").getAsString();
+                String descricao = dados.has("descricao")
+                        && !dados.get("descricao").isJsonNull()
+                        ? dados.get("descricao").getAsString()
+                        : "";
                 String horario = dados.get("horario").getAsString();
                 double duracao = dados.get("duracao").getAsDouble();
                 double prioridade = dados.get("prioridade").getAsDouble();
                 int categoriaId = dados.get("categoriaId").getAsInt();
+
+                if (nome.isBlank()) {
+                    throw new IllegalArgumentException("Informe o nome da tarefa.");
+                }
+
+                if (!horario.matches("([01][0-9]|2[0-3]):[0-5][0-9]")) {
+                    throw new IllegalArgumentException("Informe um horário válido.");
+                }
+
+                if (!Double.isFinite(duracao) || duracao <= 0) {
+                    throw new IllegalArgumentException("Informe uma duração válida.");
+                }
+
+                if (!Double.isFinite(prioridade)
+                        || prioridade < 1 || prioridade > 5) {
+                    throw new IllegalArgumentException("Prioridade inválida.");
+                }
 
                 // Cria objeto
                 CategoriaRepository categoriaRepository = new CategoriaRepository();
@@ -257,6 +296,28 @@ public class UsuarioController {
                     // Insere nova recorrencia a tarefa
                     tarefa.setRecorrencia(recorrencia);
                 }
+
+                // Recebe as etapas da tarefa
+                if (dados.has("etapas") && !dados.get("etapas").isJsonNull()) {
+
+                    Type tipoEtapas = new TypeToken<ArrayList<Etapa>>() {}.getType();
+
+                    ArrayList<Etapa> etapas = gson.fromJson(
+                            dados.get("etapas"),
+                            tipoEtapas
+                    );
+
+                    tarefa.setEtapas(etapas);
+                }
+
+                tarefa.getRecorrencia().validarDatas();
+
+                if (!tarefa.getEtapas().isEmpty() && !tarefa.pesosValidos()) {
+                    throw new IllegalArgumentException(
+                            "Os pesos das etapas devem somar 100%."
+                    );
+                }
+
                 // Cria objeto
                 GerenciadorTarefas gerenciador = new GerenciadorTarefas();
                 // Adiciona tarefa ao banco de dados
@@ -266,9 +327,14 @@ public class UsuarioController {
                 enviarJson(troca,201, "{\"mensagem\":\"Tarefa cadastrada com sucesso\"," + "\"id\":" + tarefa.getId() + "}");
 
             // Pega excessoes
-            } catch (com.google.gson.JsonParseException | IllegalStateException | NumberFormatException e) {
-                // Envia comunicação/resposta a requisição
-                enviarJson(troca, 400, "{\"mensagem\":\"Dados da tarefa inválidos\"}");
+            } catch (com.google.gson.JsonParseException |
+                     IllegalStateException |
+                     IllegalArgumentException e) {
+
+                JsonObject erro = new JsonObject();
+                erro.addProperty("mensagem", e.getMessage());
+
+                enviarJson(troca, 400, gson.toJson(erro));
 
             // Pega escessao
             }catch (RuntimeException e) {
